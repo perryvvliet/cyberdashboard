@@ -528,23 +528,12 @@ app.get('/api/cyber-exposure', async (req, res) => {
     } catch (_) {}
     // #endregion
 
-    // Use the "You" CES score from the Lumin dashboard (scraped by update-industry-benchmarks on startup).
-    // This is the same score the Tenable Lumin portal shows as "Your Organisation" / "You".
-    // Fallback: globalCard.ces_score.score from the Exposure View cards list API.
-    let currentScore = globalCard.ces_score?.score ?? 500;
+    // Calculate CES using shared function (API avg AES → scraper → card-list fallback)
+    const { currentScore, cesSource } = await calculateCurrentCES(globalCard);
     let grade = globalCard.ces_score?.grade || 'N/A';
     let lastUpdated = globalCard.last_data_update_date || globalCard.updated_at || new Date().toISOString();
 
-    const benchmarks = loadIndustryBenchmarks();
-    if (typeof benchmarks.latestYouScore === 'number' && benchmarks.latestYouScore >= 0 && benchmarks.latestYouScore <= 1000) {
-      currentScore = benchmarks.latestYouScore;
-      console.log(`[CES] Using "You" CES from Lumin scrape (${benchmarks.latestYouScoreDate}): ${currentScore}`);
-    } else {
-      console.log(`[CES] No scraped "You" CES available, using card list score: ${currentScore}`);
-    }
-
     const riskInfo = calculateRiskLevel(currentScore);
-    console.log(`Using exposure card: ${globalCard.name} | Score: ${currentScore} | Grade: ${grade}`);
 
     // Trend: always last 14 days (from our CES history, to match portal "330 in 14 days")
     const trend14 = getTrendLast14Days();
@@ -1639,6 +1628,61 @@ app.get('/api/patch-tuesday', async (req, res) => {
   }
 });
 
+// Shared CES calculation: average AES of scored assets, with scraper & card-list fallbacks.
+// Used by /api/cyber-exposure and /api/cyber-exposure/trend to ensure the same score is recorded.
+async function calculateCurrentCES(globalCard) {
+  const cardScore = globalCard?.ces_score?.score ?? 500;
+  let currentScore = cardScore;
+  let cesSource = 'card-list';
+
+  const cesApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
+  const cesHeaders = getTenableHeaders();
+
+  // 1) API: average exposure_score of assets with non-null AES
+  try {
+    const resp = await fetch(`${cesApiUrl}/assets`, { headers: cesHeaders, agent: httpsAgent });
+    if (resp.ok) {
+      const data = await resp.json();
+      const allAssets = data.assets || [];
+      const scoredAssets = allAssets.filter(a => a.exposure_score != null);
+      const pool = scoredAssets.length > 0 ? scoredAssets : allAssets;
+      let totalAES = 0, withAES = 0;
+      pool.forEach(a => {
+        let aes = typeof a.exposure_score === 'string' ? parseFloat(a.exposure_score) : a.exposure_score;
+        if (typeof aes === 'number' && !isNaN(aes) && aes >= 0 && aes <= 1000) {
+          totalAES += aes;
+          if (aes > 0) withAES++;
+        }
+      });
+      if (withAES > 0) {
+        const vmCES = Math.round(totalAES / pool.length);
+        if (vmCES >= 0 && vmCES <= 1000) {
+          currentScore = vmCES;
+          cesSource = 'api-vm-aes';
+          console.log(`[CES] VM CES: ${vmCES} = ${totalAES} / ${pool.length} (${withAES} with AES > 0)`);
+        }
+      }
+    } else {
+      console.log(`[CES] /assets API returned HTTP ${resp.status}`);
+    }
+  } catch (e) {
+    console.log(`[CES] /assets API error: ${e.message}`);
+  }
+
+  // 2) Fallback: Lumin scrape
+  if (cesSource !== 'api-vm-aes') {
+    const benchmarks = loadIndustryBenchmarks();
+    if (typeof benchmarks.latestYouScore === 'number' && benchmarks.latestYouScore >= 0 && benchmarks.latestYouScore <= 1000) {
+      currentScore = benchmarks.latestYouScore;
+      cesSource = 'lumin-scrape';
+    }
+  }
+
+  // 3) Otherwise card-list score stays
+  console.log(`[CES] Source: ${cesSource} | Score: ${currentScore}`);
+  return { currentScore, cesSource };
+}
+
 // Historical data storage for CES trend (to build up 90-day history over time)
 const HISTORY_FILE = path.join(__dirname, 'data', 'ces-history.json');
 
@@ -2130,7 +2174,8 @@ app.get('/api/exposure/trend', async (req, res) => {
     
     console.log(`Final trend data: ${cesTrend.length} points`);
 
-    const currentScore = globalCard.ces_score?.score || 0;
+    // Use shared CES calculation (API avg AES → scraper → card-list) so trend records the correct score
+    const { currentScore } = await calculateCurrentCES(globalCard);
     
     // Load industry benchmarks
     const benchmarks = loadIndustryBenchmarks();
