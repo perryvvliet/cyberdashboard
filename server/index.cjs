@@ -49,25 +49,6 @@ app.use(cors({
 }));
 app.use(express.json());
 
-// #region agent log
-function appendDebugLog(payload) {
-  try {
-    const logPath = path.resolve(process.cwd(), '.cursor', 'debug.log');
-    const line = JSON.stringify({ ...payload, timestamp: Date.now() }) + '\n';
-    fs.appendFileSync(logPath, line);
-  } catch (e) { /* no-op */ }
-}
-// #endregion
-
-// Log GET requests to non-API paths (user may have opened backend port instead of Vite)
-app.use((req, res, next) => {
-  if (req.method === 'GET' && !req.path.startsWith('/api')) {
-    // #region agent log
-    appendDebugLog({ location: 'server/index.cjs:middleware', message: 'GET non-API path received (user may have opened backend port)', data: { path: req.path, port: process.env.PORT || 3001 }, sessionId: 'debug-session', runId: 'run1', hypothesisId: 'H1' });
-    // #endregion
-  }
-  next();
-});
 
 // If user opens backend port (3001) in browser, show message + link to dashboard (avoids blank page)
 const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
@@ -278,6 +259,14 @@ app.get('/api/defender-score', async (req, res) => {
   }
 });
 
+// Guard debug endpoints — only available in development
+app.use('/api/debug', (req, res, next) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  next();
+});
+
 /**
  * Debug endpoint: Get raw secure score data
  * GET /api/debug/secure-score
@@ -346,6 +335,9 @@ function isTenableConfigured() {
   return !!(process.env.TENABLE_ACCESS_KEY && process.env.TENABLE_SECRET_KEY);
 }
 
+// Shared Tenable API config (avoids repeating these 2 lines in every route handler)
+const TENABLE_API_URL = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
+
 /**
  * Calculate risk level based on CES score
  */
@@ -372,13 +364,12 @@ app.get('/api/cyber-exposure', async (req, res) => {
       });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
 
     // Step 1: Fetch all exposure cards to find the global card
     console.log('Fetching Tenable One Exposure View cards...');
     const cardsResponse = await fetch(
-      `${tenableApiUrl}/api/v1/t1/exposure-view/cards`,
+      `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
         agent: httpsAgent,
@@ -394,7 +385,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
       
       // Try to get vulnerability summary from workbenches
       const vulnCountResponse = await fetch(
-        `${tenableApiUrl}/workbenches/vulnerabilities?filter.0.filter=severity&filter.0.quality=eq&filter.0.value=critical`,
+        `${TENABLE_API_URL}/workbenches/vulnerabilities?filter.0.filter=severity&filter.0.quality=eq&filter.0.value=critical`,
         {
           headers,
           agent: httpsAgent,
@@ -403,7 +394,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
 
       // Also get asset count
       const assetCountResponse = await fetch(
-        `${tenableApiUrl}/assets`,
+        `${TENABLE_API_URL}/assets`,
         {
           headers,
           agent: httpsAgent,
@@ -429,7 +420,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
       // Try to get high severity vulns too
       try {
         const highVulnResponse = await fetch(
-          `${tenableApiUrl}/workbenches/vulnerabilities?filter.0.filter=severity&filter.0.quality=eq&filter.0.value=high`,
+          `${TENABLE_API_URL}/workbenches/vulnerabilities?filter.0.filter=severity&filter.0.quality=eq&filter.0.value=high`,
           {
             headers,
             agent: httpsAgent,
@@ -448,7 +439,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
         console.log('Workbenches not available, trying analysis endpoint...');
         
         const analysisResponse = await fetch(
-          `${tenableApiUrl}/analysis`,
+          `${TENABLE_API_URL}/analysis`,
           {
             method: 'POST',
             headers,
@@ -521,12 +512,6 @@ app.get('/api/cyber-exposure', async (req, res) => {
     if (!globalCard) {
       throw new Error('No exposure cards found in Tenable One');
     }
-
-    // #region agent log
-    try {
-      fetch('http://127.0.0.1:7242/ingest/f76699cc-4022-4c7b-9faf-153dc70632c0', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ location: 'server/index.cjs:ces-globalCard', message: 'globalCard from list', data: { cardId: globalCard.id, cardName: globalCard.name, listScore: globalCard.ces_score?.score, cardsCount: cards.length, allCardIds: cards.map(c => c.id), allNames: cards.map(c => c.name), allScores: cards.map(c => c.ces_score?.score) }, timestamp: Date.now(), sessionId: 'debug-session', runId: 'run1', hypothesisId: 'E' }) }).catch(() => {});
-    } catch (_) {}
-    // #endregion
 
     // Calculate CES using shared function (API avg AES → scraper → card-list fallback)
     const { currentScore, cesSource } = await calculateCurrentCES(globalCard);
@@ -612,11 +597,10 @@ app.get('/api/debug/tenable-cards', async (req, res) => {
       return res.status(503).json({ error: 'Tenable API not configured' });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
 
     const cardsResponse = await fetch(
-      `${tenableApiUrl}/api/v1/t1/exposure-view/cards`,
+      `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
         agent: httpsAgent,
@@ -669,7 +653,6 @@ app.get('/api/debug/tenable-endpoints', async (req, res) => {
       return res.status(503).json({ error: 'Tenable API not configured' });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
 
     // List of endpoints to test
@@ -689,7 +672,7 @@ app.get('/api/debug/tenable-endpoints', async (req, res) => {
     for (const endpoint of endpoints) {
       try {
         const response = await fetch(
-          `${tenableApiUrl}${endpoint}`,
+          `${TENABLE_API_URL}${endpoint}`,
           {
             headers,
             agent: httpsAgent,
@@ -722,7 +705,7 @@ app.get('/api/debug/tenable-endpoints', async (req, res) => {
     }
 
     res.json({
-      apiUrl: tenableApiUrl,
+      apiUrl: TENABLE_API_URL,
       endpointResults: results,
       recommendation: Object.entries(results)
         .filter(([_, v]) => v.ok)
@@ -750,7 +733,6 @@ app.get('/api/debug/tenable', async (req, res) => {
       });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
 
     // Show key info for debugging (masked)
@@ -761,7 +743,7 @@ app.get('/api/debug/tenable', async (req, res) => {
 
     // Try the session endpoint first (simpler auth check)
     const sessionResponse = await fetch(
-      `${tenableApiUrl}/session`,
+      `${TENABLE_API_URL}/session`,
       {
         headers,
         agent: httpsAgent,
@@ -782,7 +764,7 @@ app.get('/api/debug/tenable', async (req, res) => {
         status: sessionResponse.status,
         statusText: sessionResponse.statusText,
         response: sessionData,
-        apiUrl: tenableApiUrl,
+        apiUrl: TENABLE_API_URL,
         accessKey: maskedAccess,
         secretKey: maskedSecret,
         headerFormat: 'X-ApiKeys: accessKey=...;secretKey=...',
@@ -798,7 +780,7 @@ app.get('/api/debug/tenable', async (req, res) => {
     res.json({
       connected: true,
       session: sessionData,
-      apiUrl: tenableApiUrl,
+      apiUrl: TENABLE_API_URL,
       accessKey: maskedAccess,
       secretKey: maskedSecret,
     });
@@ -833,7 +815,6 @@ app.get('/api/vulnerabilities/vpr-summary', async (req, res) => {
       });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
 
     // VPR ranges as defined by Tenable
@@ -876,7 +857,7 @@ app.get('/api/vulnerabilities/vpr-summary', async (req, res) => {
       
       // Fetch vulnerabilities for this VPR range with age <= SLA threshold (Meeting SLA)
       // Found AFTER the threshold date = within SLA days = Meeting SLA
-      const meetingSlaUrl = new URL(`${tenableApiUrl}/workbenches/vulnerabilities`);
+      const meetingSlaUrl = new URL(`${TENABLE_API_URL}/workbenches/vulnerabilities`);
       meetingSlaUrl.searchParams.set('filter.0.filter', 'plugin.attributes.vpr.score');
       meetingSlaUrl.searchParams.set('filter.0.quality', 'gte');
       meetingSlaUrl.searchParams.set('filter.0.value', vprRange.min.toString());
@@ -889,7 +870,7 @@ app.get('/api/vulnerabilities/vpr-summary', async (req, res) => {
 
       // Fetch vulnerabilities for this VPR range with age > SLA threshold (Not Meeting SLA)
       // Found BEFORE the threshold date = older than SLA days = Not Meeting SLA
-      const notMeetingSlaUrl = new URL(`${tenableApiUrl}/workbenches/vulnerabilities`);
+      const notMeetingSlaUrl = new URL(`${TENABLE_API_URL}/workbenches/vulnerabilities`);
       notMeetingSlaUrl.searchParams.set('filter.0.filter', 'plugin.attributes.vpr.score');
       notMeetingSlaUrl.searchParams.set('filter.0.quality', 'gte');
       notMeetingSlaUrl.searchParams.set('filter.0.value', vprRange.min.toString());
@@ -1153,10 +1134,9 @@ app.post('/api/admin/update-cached-data', async (req, res) => {
 // Debug endpoint to check available filters
 app.get('/api/debug/filters', async (req, res) => {
   try {
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
     
-    const response = await fetch(`${tenableApiUrl}/filters/workbenches/vulnerabilities`, {
+    const response = await fetch(`${TENABLE_API_URL}/filters/workbenches/vulnerabilities`, {
       headers,
       agent: httpsAgent,
     });
@@ -1175,7 +1155,6 @@ app.get('/api/debug/filters', async (req, res) => {
 // Debug endpoint to test plugin name patterns
 app.get('/api/debug/test-plugin-pattern', async (req, res) => {
   try {
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
     
     const patternsToTest = [
@@ -1190,7 +1169,7 @@ app.get('/api/debug/test-plugin-pattern', async (req, res) => {
     const results = [];
     
     for (const pattern of patternsToTest) {
-      const url = new URL(`${tenableApiUrl}/workbenches/vulnerabilities`);
+      const url = new URL(`${TENABLE_API_URL}/workbenches/vulnerabilities`);
       url.searchParams.set('filter.0.filter', 'plugin.name');
       url.searchParams.set('filter.0.quality', 'match');
       url.searchParams.set('filter.0.value', pattern);
@@ -1301,7 +1280,6 @@ app.get('/api/patch-tuesday', async (req, res) => {
       });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
     
     // Get the correct Patch Tuesday period based on current date
@@ -1346,7 +1324,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     // First, get TOTAL vulnerabilities matching the scope (including fixed)
     // This query excludes the state filter to get all findings (should return 1215)
     // Note: We may need to explicitly query for all states since workbenches might default to active only
-    const totalUrl = new URL(`${tenableApiUrl}/workbenches/vulnerabilities`);
+    const totalUrl = new URL(`${TENABLE_API_URL}/workbenches/vulnerabilities`);
     totalUrl.searchParams.set('filter.0.filter', 'plugin.name');
     totalUrl.searchParams.set('filter.0.quality', 'eq'); // "is equal to" from screenshot
     totalUrl.searchParams.set('filter.0.value', pluginNamePattern);
@@ -1438,7 +1416,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     // This includes: Active, Resurfaced, and New states
     // Resurfaced findings are NOT fixed, so they must be included in the completion calculation
     // Use the working pattern/operator from the total query
-    const notFixedUrl = new URL(`${tenableApiUrl}/workbenches/vulnerabilities`);
+    const notFixedUrl = new URL(`${TENABLE_API_URL}/workbenches/vulnerabilities`);
     notFixedUrl.searchParams.set('filter.0.filter', 'plugin.name');
     notFixedUrl.searchParams.set('filter.0.quality', workingOperator);
     notFixedUrl.searchParams.set('filter.0.value', workingPattern);
@@ -1504,7 +1482,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     
     // Query for RESURFACED vulnerabilities explicitly (State = Resurfaced)
     // Resurfaced findings are NOT fixed and must be included in completion calculation
-    const resurfacedUrl = new URL(`${tenableApiUrl}/workbenches/vulnerabilities`);
+    const resurfacedUrl = new URL(`${TENABLE_API_URL}/workbenches/vulnerabilities`);
     resurfacedUrl.searchParams.set('filter.0.filter', 'plugin.name');
     resurfacedUrl.searchParams.set('filter.0.quality', workingOperator);
     resurfacedUrl.searchParams.set('filter.0.value', workingPattern);
@@ -1540,7 +1518,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     
     // Query for FIXED vulnerabilities explicitly (State = Fixed)
     // The workbenches API might default to non-fixed only, so we need to query fixed separately
-    const fixedUrl = new URL(`${tenableApiUrl}/workbenches/vulnerabilities`);
+    const fixedUrl = new URL(`${TENABLE_API_URL}/workbenches/vulnerabilities`);
     fixedUrl.searchParams.set('filter.0.filter', 'plugin.name');
     fixedUrl.searchParams.set('filter.0.quality', workingOperator);
     fixedUrl.searchParams.set('filter.0.value', workingPattern);
@@ -1635,12 +1613,9 @@ async function calculateCurrentCES(globalCard) {
   let currentScore = cardScore;
   let cesSource = 'card-list';
 
-  const cesApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
-  const cesHeaders = getTenableHeaders();
-
   // 1) API: average exposure_score of assets with non-null AES
   try {
-    const resp = await fetch(`${cesApiUrl}/assets`, { headers: cesHeaders, agent: httpsAgent });
+    const resp = await fetch(`${TENABLE_API_URL}/assets`, { headers: getTenableHeaders(), agent: httpsAgent });
     if (resp.ok) {
       const data = await resp.json();
       const allAssets = data.assets || [];
@@ -1686,22 +1661,32 @@ async function calculateCurrentCES(globalCard) {
 // Historical data storage for CES trend (to build up 90-day history over time)
 const HISTORY_FILE = path.join(__dirname, 'data', 'ces-history.json');
 
+// In-memory cache to avoid synchronous file reads on every request
+const _cache = {
+  benchmarks: null, benchmarksTime: 0,
+  history: null, historyTime: 0,
+};
+const CACHE_TTL = 60 * 1000; // 1 minute (short enough to pick up file changes quickly)
+
 // Ensure data directory exists
 const dataDir = path.join(__dirname, 'data');
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-// Load historical data from file
+// Load historical data from file (with in-memory cache)
 function loadHistoricalData() {
+  const now = Date.now();
+  if (_cache.history && (now - _cache.historyTime) < CACHE_TTL) return _cache.history;
   try {
     if (fs.existsSync(HISTORY_FILE)) {
       const data = fs.readFileSync(HISTORY_FILE, 'utf8');
       const parsed = JSON.parse(data);
-      // Filter out any simulated data - only keep real data
       if (parsed.points) {
         parsed.points = parsed.points.filter(p => !p.simulated);
       }
+      _cache.history = parsed;
+      _cache.historyTime = now;
       return parsed;
     }
   } catch (e) {
@@ -1710,10 +1695,11 @@ function loadHistoricalData() {
   return { points: [], lastUpdated: null };
 }
 
-// Save historical data to file
+// Save historical data to file (invalidates cache)
 function saveHistoricalData(data) {
   try {
     fs.writeFileSync(HISTORY_FILE, JSON.stringify(data, null, 2));
+    _cache.history = null; // invalidate cache so next read picks up changes
   } catch (e) {
     console.log('Error saving historical data:', e.message);
   }
@@ -1788,8 +1774,10 @@ function getTrendLast14Days() {
   return { value, direction, days: 14 };
 }
 
-// Load industry benchmark data (Transportation and Population)
+// Load industry benchmark data (Transportation and Population) with in-memory cache
 function loadIndustryBenchmarks() {
+  const now = Date.now();
+  if (_cache.benchmarks && (now - _cache.benchmarksTime) < CACHE_TTL) return _cache.benchmarks;
   const benchmarkPath = path.resolve(__dirname, 'data', 'industry-benchmarks.json');
   try {
     if (!fs.existsSync(benchmarkPath)) {
@@ -1800,6 +1788,8 @@ function loadIndustryBenchmarks() {
     const parsed = JSON.parse(data);
     const points = parsed.dataPoints || [];
     console.log('[industry-benchmarks] Loaded path:', benchmarkPath, '| dataPoints:', points.length, points.length ? `| latest date: ${points.map(p => p.date).sort().pop()}` : '');
+    _cache.benchmarks = parsed;
+    _cache.benchmarksTime = now;
     return parsed;
   } catch (error) {
     console.error('[industry-benchmarks] Error loading:', benchmarkPath, error);
@@ -2073,13 +2063,12 @@ app.get('/api/exposure/trend', async (req, res) => {
       });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
     const days = parseInt(req.query.days) || 180;
 
     // First, get the list of cards to find the Global Exposure Card ID
     const cardsResponse = await fetch(
-      `${tenableApiUrl}/api/v1/t1/exposure-view/cards`,
+      `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
         agent: httpsAgent,
@@ -2114,15 +2103,15 @@ app.get('/api/exposure/trend', async (req, res) => {
     // List of endpoints to try for extended trend data
     const trendEndpoints = [
       // Card details with time range parameters
-      `${tenableApiUrl}/api/v1/t1/exposure-view/cards/${globalCard.id}?time_range=${days}`,
+      `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards/${globalCard.id}?time_range=${days}`,
       // Card trend/history sub-resource
-      `${tenableApiUrl}/api/v1/t1/exposure-view/cards/${globalCard.id}/trend?days=${days}`,
-      `${tenableApiUrl}/api/v1/t1/exposure-view/cards/${globalCard.id}/history?days=${days}`,
+      `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards/${globalCard.id}/trend?days=${days}`,
+      `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards/${globalCard.id}/history?days=${days}`,
       // Lumin dashboard endpoints
-      `${tenableApiUrl}/dashboards/lumin/ces-trend?days=${days}`,
-      `${tenableApiUrl}/api/v2/lumin/ces-trend?days=${days}`,
+      `${TENABLE_API_URL}/dashboards/lumin/ces-trend?days=${days}`,
+      `${TENABLE_API_URL}/api/v2/lumin/ces-trend?days=${days}`,
       // Analysis endpoints
-      `${tenableApiUrl}/analysis/ces?days=${days}`,
+      `${TENABLE_API_URL}/analysis/ces?days=${days}`,
     ];
 
     for (const endpointUrl of trendEndpoints) {
@@ -2241,7 +2230,6 @@ app.get('/api/exposure/trend', async (req, res) => {
       const historyInRange = history.points.filter(p => p.dateKey >= cutoff180Key);
       
       console.log(`CES Trend: ${history.points.length} days of real data (building towards ${days} days), ${historyInRange.length} in range`);
-      console.log(`[DEBUG] Reached local storage path - about to format points`);
 
       // Format points for the chart (last 180 days only)
       points = historyInRange.map(({ date, dateKey, you, transportation, population }) => ({
@@ -2252,7 +2240,7 @@ app.get('/api/exposure/trend', async (req, res) => {
         population,
       }));
       
-      console.log(`[DEBUG] Formatted ${points.length} points, last 3:`, points.slice(-3).map(p => p.date).join(', '));
+
       
       // Filter: 14-day intervals for historical; last 14 days: point at ~7 days before latest + latest (dynamic cutoff)
       const cutoffRecent = new Date();
@@ -2419,7 +2407,6 @@ app.get('/api/exposure/by-tag', async (req, res) => {
       });
     }
 
-    const tenableApiUrl = process.env.TENABLE_API_URL || 'https://cloud.tenable.com';
     const headers = getTenableHeaders();
     
     // Load 14-day trend data for BAM tags
@@ -2429,7 +2416,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
     // Note: Exposure cards need to be created in Tenable for each BAM tag
     // If cards don't exist, we'll need to create them or use a different approach
     const cardsResponse = await fetch(
-      `${tenableApiUrl}/api/v1/t1/exposure-view/cards`,
+      `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
         agent: httpsAgent,
@@ -2450,7 +2437,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
     let tagsData = [];
     try {
       const tagsResponse = await fetch(
-        `${tenableApiUrl}/tags/values`,
+        `${TENABLE_API_URL}/tags/values`,
         {
           headers,
           agent: httpsAgent,
@@ -2627,7 +2614,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
         try {
           // Query assets filtered by BAM tag AND licensed status
           // Filter format: tag.BAM = divisionValue AND is_licensed = true
-          const assetsUrl = new URL(`${tenableApiUrl}/workbenches/assets`);
+          const assetsUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
           assetsUrl.searchParams.set('filter.0.filter', 'tag.BAM');
           assetsUrl.searchParams.set('filter.0.quality', 'eq');
           assetsUrl.searchParams.set('filter.0.value', divisionValue);
@@ -2648,7 +2635,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
             for (const altValue of valueVariants) {
               if (altValue === divisionValue) continue;
               console.log(`  -> Trying alternative filter value: tag.BAM=${altValue}`);
-              const altUrl = new URL(`${tenableApiUrl}/workbenches/assets`);
+              const altUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
               altUrl.searchParams.set('filter.0.filter', 'tag.BAM');
               altUrl.searchParams.set('filter.0.quality', 'eq');
               altUrl.searchParams.set('filter.0.value', altValue);
@@ -2663,7 +2650,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
           
           if (!assetsResponse.ok && assetsResponse.status === 500) {
             console.log(`  -> API error 500 for ${bamTagName}, trying without is_licensed...`);
-            const retry1Url = new URL(`${tenableApiUrl}/workbenches/assets`);
+            const retry1Url = new URL(`${TENABLE_API_URL}/workbenches/assets`);
             retry1Url.searchParams.set('filter.0.filter', 'tag.BAM');
             retry1Url.searchParams.set('filter.0.quality', 'eq');
             retry1Url.searchParams.set('filter.0.value', divisionValue);
@@ -2672,7 +2659,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
             for (const altValue of valueVariants) {
               if (assetsResponse.ok) break;
               if (altValue === divisionValue) continue;
-              const altUrl = new URL(`${tenableApiUrl}/workbenches/assets`);
+              const altUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
               altUrl.searchParams.set('filter.0.filter', 'tag.BAM');
               altUrl.searchParams.set('filter.0.quality', 'eq');
               altUrl.searchParams.set('filter.0.value', altValue);
@@ -2683,7 +2670,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
           
           if (!assetsResponse.ok && assetsResponse.status === 500) {
             console.log(`  -> Still error 500, trying fallback: fetching all licensed assets and filtering in code...`);
-            const allAssetsUrl = new URL(`${tenableApiUrl}/workbenches/assets`);
+            const allAssetsUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
             allAssetsUrl.searchParams.set('filter.0.filter', 'is_licensed');
             allAssetsUrl.searchParams.set('filter.0.quality', 'eq');
             allAssetsUrl.searchParams.set('filter.0.value', 'true');
@@ -3184,9 +3171,6 @@ app.get('/api/health', (req, res) => {
 
 // Start server
 app.listen(PORT, () => {
-  // #region agent log
-  appendDebugLog({ location: 'server/index.cjs:listen', message: 'Backend server started', data: { port: PORT }, sessionId: 'debug-session', runId: 'run1', hypothesisId: 'H2' });
-  // #endregion
   console.log(`\n🚀 Backend server running on http://localhost:${PORT}`);
   console.log(`\nEndpoints:`);
   console.log(`  POST /api/auth/graph-token       - Get Graph API access token`);
