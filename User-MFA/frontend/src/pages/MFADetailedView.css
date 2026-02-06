@@ -1,0 +1,214 @@
+.detailed-view {
+  min-height: 100vh;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.detailed-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: 0 var(--spacing-lg) var(--spacing-lg);
+}
+
+.detail-section {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  overflow: hidden;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: #f9fafb;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+  font-family: var(--font-primary);
+}
+
+.section-content {
+  padding: var(--spacing-md);
+}
+
+.loading-indicator {
+  font-size: 0.75rem;
+  color: var(--sn-cyan);
+  font-style: italic;
+  padding: var(--spacing-md);
+}
+
+.error-message {
+  color: #dc2626;
+  background: #fef2f2;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+
+.mfa-table-container {
+  padding: 8px;
+}
+
+.mfa-table-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.mfa-table-headers {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.mfa-table-header-cell {
+  padding: 4px 12px;
+  background-color: #f9fafb;
+  border-bottom: 2px solid #e5e7eb;
+  font-weight: 600;
+  font-size: 0.7rem;
+  box-sizing: border-box;
+}
+
+.mfa-table-header-cell--personas { width: 160px; }
+.mfa-table-header-cell--group { width: 220px; }
+.mfa-table-header-cell--members { width: 80px; }
+.mfa-table-header-cell--mfa { width: 88px; }
+.mfa-table-header-cell--mitigations { width: 220px; }
+.mfa-table-header-cell--mitigated { width: 80px; }
+.mfa-table-header-cell--not-mitigated { width: 88px; }
+
+.mfa-table-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mfa-table-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.mfa-table {
+  width: auto;
+  border-collapse: separate;
+  border-spacing: 12px 0;
+  font-size: 0.7rem;
+  margin-top: 0;
+}
+
+.mfa-table thead {
+  display: none;
+}
+
+.mfa-table-row {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.mfa-table-cell {
+  padding: 4px 12px;
+  vertical-align: top;
+  box-sizing: border-box;
+}
+
+.mfa-table-cell--personas {
+  font-weight: 500;
+  width: 160px;
+}
+
+.mfa-table-cell--group { width: 220px; }
+.mfa-table-cell--members { text-align: left; width: 80px; }
+.mfa-table-cell--mfa { text-align: left; width: 88px; }
+.mfa-table-cell--mitigations { width: 220px; }
+.mfa-table-cell--mitigated { width: 80px; }
+.mfa-table-cell--not-mitigated { width: 88px; }
+
+.mfa-group-item {
+  margin-bottom: 2px;
+}
+
+.mfa-group-item:last-child {
+  margin-bottom: 0;
+}
+
+.mfa-not-found {
+  color: #dc2626;
+  font-size: 0.65rem;
+  margin-left: 6px;
+}
+
+.mfa-permission-denied {
+  color: #dc2626;
+  font-size: 0.65rem;
+}
+
+.mfa-no-data {
+  color: #6b7280;
+  font-style: italic;
+}
+
+.mfa-dash {
+  color: #6b7280;
+}
+
+.mfa-summary {
+  margin-top: 12px;
+  padding: 6px 8px;
+  background-color: #f3f4f6;
+  border-radius: 4px;
+  font-size: 0.7rem;
+}
+
+.mfa-summary-azure {
+  margin-left: 12px;
+}
+
+.btn-small {
+  padding: 4px 8px;
+  font-size: 0.65rem;
+  line-height: 1.2;
+}
+
+.btn-primary {
+  background: var(--sn-cyan);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--sn-navy-blue);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-secondary:hover {
+  background: #f9fafb;
+}

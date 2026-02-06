@@ -1,0 +1,343 @@
+.detailed-view {
+  min-height: 100vh;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* Header styling - matches main Dashboard with official Stolt-Nielsen Navy Blue #041E42 */
+.detailed-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--sn-navy-blue); /* Official: #041E42 */
+  padding: 16px 32px;
+  margin-bottom: var(--spacing-xl);
+  min-height: 80px; /* Match Dashboard header height */
+  box-sizing: border-box;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.header-date {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.875rem;
+  font-family: var(--font-primary);
+}
+
+.detailed-title {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #ffffff;
+  margin: 0;
+  font-family: 'Times New Roman', Times, serif;
+  letter-spacing: 0.02em;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--sn-primrose-yellow); /* Official: #F2A900 */
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  transition: opacity 0.2s ease;
+  font-family: var(--font-primary);
+}
+
+.back-btn:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+.refresh-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s ease;
+  font-family: var(--font-primary);
+}
+
+.refresh-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cache-age {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.mfa-settings-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  transition: opacity 0.2s ease;
+  font-family: var(--font-primary);
+}
+
+.mfa-settings-btn:hover {
+  opacity: 0.9;
+}
+
+.company-logo {
+  height: 40px;
+  width: auto;
+}
+
+.detailed-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: 0 var(--spacing-lg) var(--spacing-lg);
+}
+
+.detail-section {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: #f9fafb;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+  font-family: var(--font-primary);
+}
+
+.section-status {
+  display: flex;
+  align-items: center;
+}
+
+.loading-indicator {
+  font-size: 0.75rem;
+  color: var(--sn-cyan);
+  font-style: italic;
+}
+
+.data-source-note {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.detail-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg);
+}
+
+.detail-section-chart {
+  min-height: 400px;
+}
+
+.detail-section-table {
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+/* Responsive layout */
+@media (max-width: 1200px) {
+  .detail-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .detailed-header {
+    padding: 12px 16px;
+  }
+  
+  .detailed-title {
+    font-size: 1.125rem;
+  }
+  
+  .detailed-content {
+    padding: 0 var(--spacing-md) var(--spacing-md);
+  }
+}
+
+@media (max-width: 600px) {
+  .detailed-title {
+    font-size: 1rem;
+  }
+  
+  .back-btn {
+    font-size: 0.75rem;
+  }
+  
+  .company-logo {
+    height: 32px;
+  }
+}
+
+/* MFA Table Styles - extracted from inline styles for better performance */
+.mfa-table-container {
+  padding: 8px;
+}
+
+.mfa-table-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.mfa-table-headers {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.mfa-table-header-cell {
+  padding: 4px 12px;
+  background-color: #f9fafb;
+  border-bottom: 2px solid #e5e7eb;
+  font-weight: 600;
+  font-size: 0.7rem;
+  box-sizing: border-box;
+}
+
+.mfa-table-header-cell--personas { width: 160px; }
+.mfa-table-header-cell--group { width: 220px; }
+.mfa-table-header-cell--members { width: 80px; }
+.mfa-table-header-cell--mfa { width: 88px; }
+.mfa-table-header-cell--mitigations { width: 220px; }
+.mfa-table-header-cell--mitigated { width: 80px; }
+.mfa-table-header-cell--not-mitigated { width: 88px; }
+
+.mfa-table-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mfa-table-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.mfa-table {
+  width: auto;
+  border-collapse: separate;
+  border-spacing: 12px 0;
+  font-size: 0.7rem;
+  margin-top: 0;
+}
+
+.mfa-table thead {
+  display: none;
+}
+
+.mfa-table-row {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.mfa-table-cell {
+  padding: 4px 12px;
+  vertical-align: top;
+  box-sizing: border-box;
+}
+
+.mfa-table-cell--personas {
+  font-weight: 500;
+  width: 160px;
+}
+
+.mfa-table-cell--group { width: 220px; }
+.mfa-table-cell--members { text-align: left; width: 80px; }
+.mfa-table-cell--mfa { text-align: left; width: 88px; }
+.mfa-table-cell--mitigations { width: 220px; }
+.mfa-table-cell--mitigated { width: 80px; }
+.mfa-table-cell--not-mitigated { width: 88px; }
+
+.mfa-group-item {
+  margin-bottom: 2px;
+}
+
+.mfa-group-item:last-child {
+  margin-bottom: 0;
+}
+
+.mfa-not-found {
+  color: #dc2626;
+  font-size: 0.65rem;
+  margin-left: 6px;
+}
+
+.mfa-permission-denied {
+  color: #dc2626;
+  font-size: 0.65rem;
+}
+
+.mfa-no-data {
+  color: #6b7280;
+  font-style: italic;
+}
+
+.mfa-dash {
+  color: #6b7280;
+}
+
+.mfa-summary {
+  margin-top: 12px;
+  padding: 6px 8px;
+  background-color: #f3f4f6;
+  border-radius: 4px;
+  font-size: 0.7rem;
+}
+
+.mfa-summary-azure {
+  margin-left: 12px;
+}
+
+.btn-small {
+  padding: 4px 8px;
+  font-size: 0.65rem;
+  line-height: 1.2;
+}

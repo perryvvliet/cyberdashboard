@@ -1,0 +1,66 @@
+{
+  "lastUpdated": "2026-01-26T05:54:35.000Z",
+  "description": "14-day CES trend data for BAM tags from Tenable",
+  "trends": {
+    "Your Organization": {
+      "trend14Day": 229,
+      "trendDirection": "down",
+      "currentCES": 214,
+      "licensedAssets": 846
+    },
+    "BAM: BT": {
+      "trend14Day": 27,
+      "trendDirection": "down",
+      "currentCES": 248,
+      "licensedAssets": 201
+    },
+    "BAM: CORP": {
+      "trend14Day": 16,
+      "trendDirection": "up",
+      "currentCES": 247,
+      "licensedAssets": 10
+    },
+    "BAM: SHVN": {
+      "trend14Day": 61,
+      "trendDirection": "down",
+      "currentCES": 292,
+      "licensedAssets": 46
+    },
+    "BAM: ST": {
+      "trend14Day": 14,
+      "trendDirection": "down",
+      "currentCES": 307,
+      "licensedAssets": 21
+    },
+    "BAM: STC": {
+      "trend14Day": 30,
+      "trendDirection": "down",
+      "currentCES": 437,
+      "licensedAssets": 28
+    },
+    "BAM: SSF": {
+      "trend14Day": 59,
+      "trendDirection": "down",
+      "currentCES": 505,
+      "licensedAssets": 13
+    },
+    "BAM: TCS": {
+      "trend14Day": 14,
+      "trendDirection": "up",
+      "currentCES": 291,
+      "licensedAssets": 59
+    },
+    "BAM: TCSFLEET": {
+      "trend14Day": 430,
+      "trendDirection": "down",
+      "currentCES": 165,
+      "licensedAssets": 431
+    },
+    "BAM: Missing BAM": {
+      "trend14Day": 3,
+      "trendDirection": "down",
+      "currentCES": 63,
+      "licensedAssets": 41
+    }
+  }
+}

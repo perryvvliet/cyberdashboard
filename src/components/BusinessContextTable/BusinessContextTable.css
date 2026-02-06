@@ -1,0 +1,93 @@
+.business-context-table-container {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
+}
+
+.bct-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.bct-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.business-context-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.bct-th {
+  text-align: left;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: #f9fafb;
+  border-bottom: 2px solid var(--color-border);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.bct-td {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.bct-row:hover {
+  background-color: #f9fafb;
+}
+
+.bct-tag-link {
+  color: var(--sn-cyan);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.bct-tag-link:hover {
+  text-decoration: underline;
+  color: var(--sn-navy-blue);
+}
+
+.bct-ces-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  color: white;
+  font-weight: 600;
+  font-size: 0.8rem;
+  min-width: 48px;
+  text-align: center;
+}
+
+.bct-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+}
+
+/* CES: up = worse = red, down = better = green */
+.bct-trend.trend-up {
+  color: #dc2626;
+}
+
+.bct-trend.trend-down {
+  color: #009F4D;
+}
+
+.trend-arrow {
+  font-weight: 700;
+}
+
+.bct-assets {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}

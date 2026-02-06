@@ -1,0 +1,49 @@
+{
+  "threatIntel": {
+    "month": "Jan",
+    "levels": [
+      {
+        "level": "critical",
+        "label": "Critical",
+        "description": "No active critical threats",
+        "isActive": false
+      },
+      {
+        "level": "high",
+        "label": "High",
+        "description": "Threat of cyber espionage from Russian and China-linked threat actors. Phishing attacks and Financial fraud by criminals.",
+        "isActive": false
+      },
+      {
+        "level": "medium",
+        "label": "Medium",
+        "description": "Malware and Ransomware by cyber criminals, DDOS threat by hacktivists",
+        "isActive": false
+      },
+      {
+        "level": "low",
+        "label": "Low",
+        "description": "Disruptive cyber operations, Data breach and web defacement by hacktivists",
+        "isActive": false
+      }
+    ]
+  },
+  "patchTuesday": {
+    "month": "Jan",
+    "percentage": 97
+  },
+  "assetsInventoried": 100,
+  "seaPersonnelTraining": 95,
+  "backupSuccess": {
+    "month": "Dec",
+    "percentage": 99
+  },
+  "trainingCompletion": {
+    "year": 2025,
+    "percentage": 90
+  },
+  "mfaPercentage": 95,
+  "externalAttackSurface": 0,
+  "notes": "",
+  "lastUpdated": "2026-02-05T11:01:12.657Z"
+}

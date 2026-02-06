@@ -1,0 +1,138 @@
+:root {
+  /* Stolt-Nielsen Brand Colors - Primary */
+  --sn-navy-blue: #041E42;
+  --sn-primrose-yellow: #F2A900;
+  --sn-dark-grey: #63666A;
+  
+  /* Stolt-Nielsen Brand Colors - Secondary */
+  --sn-green: #009F4D;
+  --sn-light-blue: #7A99AC;
+  --sn-cyan: #007DBA;
+  --sn-magenta: #910048;
+  
+  /* Color Palette - Using Stolt-Nielsen Brand */
+  --color-bg-primary: var(--sn-navy-blue);
+  --color-bg-secondary: #1a2332;
+  --color-bg-card: #ffffff;
+  --color-bg-card-dark: #1e2a3a;
+  
+  /* Status Colors - Aligned with brand */
+  --color-critical: #dc2626;
+  --color-high: #ea580c;
+  --color-medium: var(--sn-primrose-yellow);
+  --color-low: var(--sn-green);
+  --color-success: var(--sn-green);
+  --color-warning: var(--sn-primrose-yellow);
+  --color-danger: #ef4444;
+  
+  /* Rating Colors */
+  --color-rating-critical: #b91c1c;
+  --color-rating-high: #dc2626;
+  --color-rating-medium: var(--sn-primrose-yellow);
+  --color-rating-low: var(--sn-green);
+  
+  /* Gauge Colors */
+  --color-gauge-red: #ef4444;
+  --color-gauge-orange: #f97316;
+  --color-gauge-yellow: var(--sn-primrose-yellow);
+  --color-gauge-green: var(--sn-green);
+  
+  /* Text Colors */
+  --color-text-primary: #1f2937;
+  --color-text-secondary: var(--sn-dark-grey);
+  --color-text-muted: #9ca3af;
+  --color-text-light: #ffffff;
+  
+  /* Border Colors */
+  --color-border: #e5e7eb;
+  --color-border-dark: #374151;
+  
+  /* Typography - Stolt-Nielsen approved fonts */
+  --font-primary: 'Arial', 'Helvetica Neue', sans-serif;
+  --font-serif: 'Times New Roman', Times, serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  /* Spacing */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+  
+  /* Border Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-primary);
+  background-color: #f3f4f6;
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Utility Classes */
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}

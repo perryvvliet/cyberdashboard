@@ -1,0 +1,103 @@
+.mfa-persona-table-container {
+  width: 100%;
+  padding: var(--spacing-md);
+  overflow-x: auto;
+}
+
+.mfa-persona-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  background-color: white;
+}
+
+.mfa-th {
+  text-align: left;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: #f9fafb;
+  border-bottom: 2px solid var(--color-border);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mfa-row:hover {
+  background-color: #f9fafb;
+}
+
+.mfa-row-total {
+  background-color: #f3f4f6;
+  font-weight: 600;
+}
+
+.mfa-td {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.mfa-persona-name {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.mfa-groups {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  max-width: 300px;
+  word-wrap: break-word;
+}
+
+.mfa-amount,
+.mfa-mitigation,
+.mfa-mfa-enrolled,
+.mfa-no-mfa,
+.mfa-status {
+  text-align: center;
+  font-weight: 500;
+}
+
+.mfa-status-green {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.mfa-status-yellow {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.mfa-status-red {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.mfa-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mfa-breakdown-item {
+  padding: 2px 0;
+}
+
+.mfa-audit-mode {
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1200px) {
+  .mfa-persona-table {
+    font-size: 0.75rem;
+  }
+  .mfa-th {
+    font-size: 0.7rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+  }
+  .mfa-td {
+    padding: var(--spacing-xs) var(--spacing-sm);
+  }
+}

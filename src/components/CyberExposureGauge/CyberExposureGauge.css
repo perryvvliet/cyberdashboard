@@ -1,0 +1,120 @@
+.ces-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.ces-gauge-container {
+  position: relative;
+  width: 200px;
+  height: 118px;
+}
+
+.ces-gauge-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Prevent animation on initial render */
+.ces-gauge-svg g[transform] {
+  transition: transform 0s;
+}
+
+/* Enable smooth transition after initial load */
+.ces-gauge.initialized .ces-gauge-svg g[transform] {
+  transition: transform 0.3s ease-out;
+}
+
+.ces-scale-text {
+  font-size: 8px;
+  font-weight: 600;
+  fill: #9ca3af;
+}
+
+.ces-center-value {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.ces-score {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.ces-risk-level {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: #f59e0b;
+  margin-top: 10px;
+}
+
+.ces-risk-range {
+  font-size: 0.55rem;
+  color: #9ca3af;
+}
+
+.ces-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 4px;
+  margin-top: 18px;
+}
+
+/* CES: up = worse = red, down = better = green */
+.ces-trend-up {
+  color: #dc2626;
+  background-color: rgba(220, 38, 38, 0.1);
+}
+
+.ces-trend-down {
+  color: #009F4D;
+  background-color: rgba(0, 159, 77, 0.1);
+}
+
+.ces-trend-arrow {
+  font-weight: 700;
+}
+
+.ces-comparisons {
+  display: flex;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.ces-comparison-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ces-comparison-bar {
+  width: 36px;
+  height: 6px;
+  border-radius: 2px;
+}
+
+.ces-comparison-value {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.ces-comparison-label {
+  font-size: 0.55rem;
+  color: #9ca3af;
+}

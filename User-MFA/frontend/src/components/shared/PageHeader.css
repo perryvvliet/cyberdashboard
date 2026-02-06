@@ -1,0 +1,101 @@
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--sn-navy-blue);
+  padding: 16px 32px;
+  min-height: 80px;
+  box-sizing: border-box;
+}
+
+.page-header .header-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.page-header .page-title {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #ffffff;
+  margin: 0;
+  font-family: 'Times New Roman', Times, serif;
+  letter-spacing: 0.02em;
+}
+
+.page-header .header-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.page-header .header-date {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.875rem;
+  font-family: var(--font-primary);
+}
+
+.page-header .header-subtitle {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.page-header .back-btn,
+.page-header .refresh-btn,
+.page-header .mfa-settings-btn {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-primary);
+}
+
+.page-header .back-btn:hover,
+.page-header .refresh-btn:hover,
+.page-header .mfa-settings-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.page-header .back-btn:disabled,
+.page-header .refresh-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.company-logo {
+  height: 40px;
+  width: auto;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    padding: 12px 16px;
+    min-height: 70px;
+  }
+  .page-header .page-title {
+    font-size: 1.125rem;
+  }
+  .page-header .header-meta {
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+  }
+}
+
+@media (max-width: 600px) {
+  .page-header .page-title {
+    font-size: 1rem;
+  }
+  .page-header .back-btn,
+  .page-header .refresh-btn,
+  .page-header .mfa-settings-btn {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+}

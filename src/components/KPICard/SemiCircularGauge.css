@@ -1,0 +1,61 @@
+.semi-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.semi-gauge-chart {
+  position: relative;
+  width: 200px;
+  height: 118px;
+}
+
+.semi-gauge-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.semi-gauge-scale-label {
+  font-size: 9px;
+  fill: #9ca3af;
+  font-weight: 500;
+}
+
+.semi-gauge-value-container {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.semi-gauge-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #1f2937;
+  line-height: 1;
+}
+
+.semi-gauge-sublabel {
+  font-size: 0.65rem;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.semi-gauge-label {
+  font-size: 0.7rem;
+  color: #6b7280;
+  text-align: center;
+  margin-top: 4px;
+}
+
+.semi-gauge-target {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  margin-top: 8px;
+}

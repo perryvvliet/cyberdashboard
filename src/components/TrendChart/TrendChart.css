@@ -1,0 +1,82 @@
+.trend-chart-container {
+  width: 100%;
+  padding: var(--spacing-md);
+}
+
+.trend-chart-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--spacing-md) 0;
+}
+
+.trend-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.score-badges-overlay {
+  position: absolute;
+  top: -60px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+}
+
+.risk-level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: 0.75rem;
+  font-weight: 400;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  color: white;
+}
+
+.score-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 400;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  color: white;
+}
+
+.score-badge-transportation {
+  background-color: #0284c7;
+}
+
+.score-badge-population {
+  background-color: #1e40af;
+}
+
+/* CES: up = worse = red, down = better = green */
+.trend-indicator.trend-up {
+  color: #dc2626;
+  background-color: rgba(220, 38, 38, 0.1);
+}
+
+.trend-indicator.trend-down {
+  color: #009F4D;
+  background-color: rgba(0, 159, 77, 0.1);
+}
+
+.trend-arrow {
+  font-weight: 700;
+}
+
+.trend-chart-wrapper {
+  position: relative;
+  height: 300px;
+  width: 100%;
+}

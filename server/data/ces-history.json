@@ -1,0 +1,138 @@
+{
+  "points": [
+    {
+      "dateKey": "2025-07-27",
+      "date": "Jul 27",
+      "you": 375,
+      "transportation": 372,
+      "population": null
+    },
+    {
+      "dateKey": "2025-08-10",
+      "date": "Aug 10",
+      "you": 347,
+      "transportation": 342,
+      "population": 317
+    },
+    {
+      "dateKey": "2025-08-24",
+      "date": "Aug 24",
+      "you": 386,
+      "transportation": 351,
+      "population": 333
+    },
+    {
+      "dateKey": "2025-09-07",
+      "date": "Sep 07",
+      "you": 273,
+      "transportation": 344,
+      "population": 242
+    },
+    {
+      "dateKey": "2025-10-05",
+      "date": "Oct 05",
+      "you": 456,
+      "transportation": 344,
+      "population": 398
+    },
+    {
+      "dateKey": "2025-10-19",
+      "date": "Oct 19",
+      "you": 507,
+      "transportation": 459,
+      "population": 423
+    },
+    {
+      "dateKey": "2025-11-02",
+      "date": "Nov 02",
+      "you": 464,
+      "transportation": 458,
+      "population": 421
+    },
+    {
+      "dateKey": "2025-11-16",
+      "date": "Nov 16",
+      "you": 438,
+      "transportation": 488,
+      "population": 462
+    },
+    {
+      "dateKey": "2025-11-30",
+      "date": "Nov 30",
+      "you": 434,
+      "transportation": 477,
+      "population": 424
+    },
+    {
+      "dateKey": "2025-12-14",
+      "date": "Dec 14",
+      "you": 573,
+      "transportation": 506,
+      "population": 472
+    },
+    {
+      "dateKey": "2025-12-28",
+      "date": "Dec 28",
+      "you": 439,
+      "transportation": 467,
+      "population": 424
+    },
+    {
+      "dateKey": "2026-01-11",
+      "date": "Jan 11",
+      "you": 442,
+      "transportation": 448,
+      "population": 405
+    },
+    {
+      "dateKey": "2026-01-26",
+      "date": "Jan 27",
+      "you": 206,
+      "transportation": 500,
+      "population": 470
+    },
+    {
+      "dateKey": "2026-01-27",
+      "date": "Jan 27",
+      "you": 206,
+      "transportation": 491,
+      "population": 457
+    },
+    {
+      "dateKey": "2026-01-28",
+      "date": "Jan 28",
+      "you": 196,
+      "transportation": 482,
+      "population": 444
+    },
+    {
+      "dateKey": "2026-02-01",
+      "date": "Feb 01",
+      "you": 196,
+      "transportation": 482,
+      "population": 444
+    },
+    {
+      "dateKey": "2026-02-02",
+      "date": "Feb 02",
+      "you": 198,
+      "transportation": 482,
+      "population": 444
+    },
+    {
+      "dateKey": "2026-02-05",
+      "date": "Feb 05",
+      "you": 194,
+      "transportation": 444,
+      "population": 398
+    },
+    {
+      "dateKey": "2026-02-06",
+      "date": "Feb 06",
+      "you": 225,
+      "transportation": 246,
+      "population": 227
+    }
+  ],
+  "lastUpdated": "2026-02-06T17:55:46.420Z"
+}

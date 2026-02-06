@@ -1,0 +1,310 @@
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { KPICard, SemiCircularGauge, DonutChart, NumberDisplay } from '../components/KPICard'
+import { ThreatIntelList } from '../components/ThreatIntelList'
+import { CyberExposureGauge } from '../components/CyberExposureGauge'
+import { ManualDataEntry, ManualFormData } from '../components/ManualDataEntry'
+import { mockDashboardData } from '../data/mockData'
+import { getDefenderScore, getCyberExposureScore } from '../services/datalakeService'
+import type { DashboardData } from '../types/dashboard.types'
+import './Dashboard.css'
+
+// Stolt-Nielsen Logo
+const StoltNielsenLogo = () => (
+  <img 
+    src="/SN_LOGO_3.png" 
+    alt="Stolt-Nielsen" 
+    className="company-logo" 
+  />
+)
+
+// Helper to convert month abbreviation to full month name
+const formatMonth = (month: string): string => {
+  const monthMap: Record<string, string> = {
+    'Jan': 'January',
+    'Feb': 'February',
+    'Mar': 'March',
+    'Apr': 'April',
+    'May': 'May',
+    'Jun': 'June',
+    'Jul': 'July',
+    'Aug': 'August',
+    'Sep': 'September',
+    'Oct': 'October',
+    'Nov': 'November',
+    'Dec': 'December',
+  }
+  // Remove trailing period if present and look up full name
+  const abbrev = month.replace('.', '')
+  return monthMap[abbrev] || month
+}
+
+export default function Dashboard() {
+  const navigate = useNavigate()
+  const [isManualEntryOpen, setIsManualEntryOpen] = useState(false)
+  const [data, setData] = useState<DashboardData>(mockDashboardData)
+  
+  // Loading/error states for live API data
+  const [defenderLoading, setDefenderLoading] = useState(true)
+  const [defenderError, setDefenderError] = useState<string | null>(null)
+  const [cesLoading, setCesLoading] = useState(true)
+  const [cesError, setCesError] = useState<string | null>(null)
+
+  // Fetch Cyber Exposure Score from Tenable.io API
+  useEffect(() => {
+    async function fetchCyberExposureScore() {
+      try {
+        setCesLoading(true)
+        setCesError(null)
+        
+        const response = await getCyberExposureScore()
+        
+        if (response.success && response.data) {
+          setData(prev => ({
+            ...prev,
+            cyberExposure: response.data,
+          }))
+          console.log('Cyber Exposure Score fetched from API:', response.data)
+        }
+      } catch (error) {
+        console.error('Failed to fetch Cyber Exposure Score:', error)
+        setCesError('Failed to load live data')
+        // Keep mock data as fallback (already in state)
+      } finally {
+        setCesLoading(false)
+      }
+    }
+
+    fetchCyberExposureScore()
+  }, [])
+
+  // Fetch Defender 365 Secure Score from Microsoft Graph API
+  useEffect(() => {
+    async function fetchDefenderScore() {
+      try {
+        setDefenderLoading(true)
+        setDefenderError(null)
+        
+        const response = await getDefenderScore()
+        
+        if (response.success && response.data) {
+          setData(prev => ({
+            ...prev,
+            defenderScore: {
+              ...prev.defenderScore,
+              percentage: response.data.percentage,
+              target: response.data.target,
+              similarSize: response.data.similarSize,
+            },
+          }))
+          console.log('Defender Score fetched from API:', response.data)
+        }
+      } catch (error) {
+        console.error('Failed to fetch Defender Score:', error)
+        setDefenderError('Failed to load live data')
+        // Keep mock data as fallback (already in state)
+      } finally {
+        setDefenderLoading(false)
+      }
+    }
+
+    fetchDefenderScore()
+  }, [])
+
+  const handleManualDataSave = async (formData: ManualFormData) => {
+    // Update the dashboard data with the form values
+    setData(prev => ({
+      ...prev,
+      threatIntel: {
+        ...prev.threatIntel,
+        month: formatMonth(formData.threatIntel.month),
+        levels: formData.threatIntel.levels,
+      },
+      patchTuesday: {
+        ...prev.patchTuesday,
+        month: formatMonth(formData.patchTuesday.month),
+        percentage: formData.patchTuesday.percentage,
+      },
+      assetsInventoried: {
+        ...prev.assetsInventoried,
+        percentage: formData.assetsInventoried,
+      },
+      seaPersonnelTraining: {
+        ...prev.seaPersonnelTraining,
+        percentage: formData.seaPersonnelTraining,
+      },
+      backupSuccess: {
+        ...prev.backupSuccess,
+        month: formatMonth(formData.backupSuccess.month),
+        percentage: formData.backupSuccess.percentage,
+      },
+      trainingCompletion: {
+        ...prev.trainingCompletion,
+        year: formData.trainingCompletion.year,
+        percentage: formData.trainingCompletion.percentage,
+      },
+      mfaStats: {
+        ...prev.mfaStats,
+        percentage: formData.mfaPercentage,
+      },
+      externalAttackSurface: {
+        ...prev.externalAttackSurface,
+        count: formData.externalAttackSurface,
+      },
+    }))
+    
+    // In production, this would also call the API to persist the data
+    console.log('Saving manual data:', formData)
+    await new Promise(resolve => setTimeout(resolve, 500))
+  }
+
+  // Gauge zones for Defender score (higher is better, target 60%) - SN Brand Colors
+  const defenderZones = [
+    { min: 0, max: 30, color: '#ef4444' },   // Red - poor
+    { min: 30, max: 60, color: '#f97316' },  // Orange - below target
+    { min: 60, max: 100, color: '#009F4D' }, // SN Green - at or above target
+  ]
+
+  return (
+    <div className="dashboard">
+      <header className="dashboard-header">
+        <h1 className="dashboard-title">Cybersecurity Dashboard</h1>
+        <StoltNielsenLogo />
+      </header>
+
+      <div className="dashboard-content">
+        <main className="dashboard-grid">
+        {/* Row 1: 5 KPI Cards */}
+        
+        {/* 1. External Threat Intel */}
+        <KPICard title={`${data.threatIntel.title} ${data.threatIntel.month}`}>
+          <ThreatIntelList levels={data.threatIntel.levels} />
+        </KPICard>
+
+        {/* 2. Cyber Exposure Score */}
+        <KPICard 
+          title="Cyber Exposure Score"
+          subtitle={cesLoading ? 'Loading...' : cesError ? cesError : 'Live from Tenable.io'}
+          onClick={() => navigate('/details')}
+        >
+          <CyberExposureGauge data={data.cyberExposure} />
+        </KPICard>
+
+        {/* 3. Defender 365 Secure Score */}
+        <KPICard 
+          title="Defender 365 Secure Score"
+          subtitle={defenderLoading ? 'Loading...' : defenderError ? defenderError : 'Live from Microsoft Graph'}
+        >
+          <SemiCircularGauge
+            value={data.defenderScore.percentage}
+            zones={defenderZones}
+            target={data.defenderScore.target}
+          />
+          <div className="score-comparisons">
+            <div className="score-comparison-item">
+              <div className="score-comparison-bar" style={{ backgroundColor: '#06b6d4' }} />
+              <span className="score-comparison-value">{data.defenderScore.percentage}%</span>
+              <span className="score-comparison-label">You</span>
+            </div>
+            <div className="score-comparison-item">
+              <div className="score-comparison-bar" style={{ backgroundColor: '#1e40af' }} />
+              <span className="score-comparison-value">{data.defenderScore.similarSize}%</span>
+              <span className="score-comparison-label">Similar Size</span>
+            </div>
+          </div>
+        </KPICard>
+
+        {/* 4. Cybersecurity Awareness Training */}
+        <KPICard title={`Cybersecurity Awareness Training ${data.trainingCompletion.year}`}>
+          <DonutChart
+            percentage={data.trainingCompletion.percentage}
+            target={data.trainingCompletion.target}
+          />
+        </KPICard>
+
+        {/* 5. Users with MFA */}
+        <KPICard title="Users with MFA">
+          <DonutChart
+            percentage={data.mfaUsage.percentage}
+            target={data.mfaUsage.target}
+          />
+        </KPICard>
+
+        {/* Row 2: 5 KPI Cards */}
+
+        {/* 6. External Attack Surface */}
+        <KPICard title="External Attack Surface">
+          <NumberDisplay
+            value={data.externalAttackSurface.count}
+            label={data.externalAttackSurface.description}
+            target={data.externalAttackSurface.target}
+            status={data.externalAttackSurface.count === 0 ? 'success' : 'danger'}
+            size="large"
+          />
+        </KPICard>
+
+        {/* 7. Patch Tuesday */}
+        <KPICard title={`Patch Tuesday ${data.patchTuesday.month}`}>
+          <DonutChart
+            percentage={data.patchTuesday.percentage}
+            sla={data.patchTuesday.sla}
+            showSLA
+            showTarget={false}
+          />
+        </KPICard>
+
+        {/* 8. Assets Inventoried */}
+        <KPICard title="Assets inventoried">
+          <DonutChart
+            percentage={data.assetsInventoried.percentage}
+            target={data.assetsInventoried.target}
+          />
+        </KPICard>
+
+        {/* 9. Cybersecurity Training Sea Personnel */}
+        <KPICard title="Cybersecurity Training Sea Personnel">
+          <DonutChart
+            percentage={data.seaPersonnelTraining.percentage}
+            target={data.seaPersonnelTraining.target}
+          />
+          <div className="kpi-extra-info">
+            {data.seaPersonnelTraining.description}
+          </div>
+        </KPICard>
+
+        {/* 10. Backup Success */}
+        <KPICard title={`Backup success ${data.backupSuccess.month}`}>
+          <DonutChart
+            percentage={data.backupSuccess.percentage}
+            sla={data.backupSuccess.sla}
+            showSLA
+            showTarget={false}
+          />
+        </KPICard>
+      </main>
+
+        <footer className="dashboard-footer">
+          <button 
+            className="edit-data-btn"
+            onClick={() => setIsManualEntryOpen(true)}
+          >
+            Edit Manual Data
+          </button>
+          <button 
+            className="view-details-btn"
+            onClick={() => navigate('/details')}
+          >
+            View Detailed Analysis →
+          </button>
+        </footer>
+      </div>
+
+      {/* Manual Data Entry Modal */}
+      <ManualDataEntry
+        isOpen={isManualEntryOpen}
+        onClose={() => setIsManualEntryOpen(false)}
+        onSave={handleManualDataSave}
+      />
+    </div>
+  )
+}

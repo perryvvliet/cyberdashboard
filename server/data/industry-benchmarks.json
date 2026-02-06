@@ -1,0 +1,104 @@
+{
+  "lastUpdated": "2026-02-06T19:23:12.337Z",
+  "description": "Historical industry benchmark data for Transportation and Population sectors from Tenable",
+  "dataPoints": [
+    {
+      "date": "2025-07-27",
+      "transportation": 372,
+      "population": null,
+      "notes": "Population N/A on this date"
+    },
+    {
+      "date": "2025-08-10",
+      "transportation": 342,
+      "population": 317
+    },
+    {
+      "date": "2025-08-24",
+      "transportation": 351,
+      "population": 333
+    },
+    {
+      "date": "2025-09-07",
+      "transportation": 344,
+      "population": 242
+    },
+    {
+      "date": "2025-10-05",
+      "transportation": 344,
+      "population": 398
+    },
+    {
+      "date": "2025-10-19",
+      "transportation": 459,
+      "population": 423
+    },
+    {
+      "date": "2025-11-02",
+      "transportation": 458,
+      "population": 421
+    },
+    {
+      "date": "2025-11-16",
+      "transportation": 488,
+      "population": 462
+    },
+    {
+      "date": "2025-11-30",
+      "transportation": 477,
+      "population": 424
+    },
+    {
+      "date": "2025-12-14",
+      "transportation": 506,
+      "population": 472
+    },
+    {
+      "date": "2025-12-28",
+      "transportation": 467,
+      "population": 424
+    },
+    {
+      "date": "2026-01-08",
+      "transportation": 438,
+      "population": 392
+    },
+    {
+      "date": "2026-01-11",
+      "transportation": 448,
+      "population": 405
+    },
+    {
+      "date": "2026-01-22",
+      "transportation": 510,
+      "population": 481
+    },
+    {
+      "date": "2026-01-26",
+      "transportation": 500,
+      "population": 470
+    },
+    {
+      "date": "2026-01-27",
+      "transportation": 491,
+      "population": 457
+    },
+    {
+      "date": "2026-01-28",
+      "transportation": 482,
+      "population": 444
+    },
+    {
+      "date": "2026-02-05",
+      "transportation": 444,
+      "population": 398
+    },
+    {
+      "date": "2026-02-06",
+      "transportation": 246,
+      "population": 227
+    }
+  ],
+  "latestYouScore": 183,
+  "latestYouScoreDate": "2026-02-06"
+}

@@ -1,0 +1,162 @@
+{
+  "Office users (CA02)": {
+    "mitigations": "MFA",
+    "mitigated": 2798,
+    "notMitigated": 0
+  },
+  "ADM accounts": {
+    "mitigations": "Rotating password in PAM",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Agents": {
+    "mitigations": "must enroll in mfa",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Barges": {
+    "mitigations": "must enroll in mfa",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Service accounts": {
+    "mitigations": "Stong password in PAM",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Shared Mailboxes": {
+    "mitigations": "Login disabled",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Shared accounts": {
+    "mitigations": "Login locations restricted",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Shared accounts SSF": {
+    "mitigations": "Login locations restricted",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "FTP-users": {
+    "mitigations": "Login to cloud blocked",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Vessel accounts": {
+    "mitigations": "Login locations restricted",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Guests in Azure": {
+    "mitigations": "verify",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Room accounts": {
+    "mitigations": "Login locations restricted",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Common Area Phones": {
+    "mitigations": "Login locations restricted",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "Users without MFA": {
+    "mitigations": "analyze",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "f510e525-139f-4567-947d-547ec53d4d33": {
+    "mitigations": "MFA",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "77e1893d-a179-4866-a46d-ac79e4b3326a": {
+    "mitigations": "MFA",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "3e0cbe42-05bb-4d77-a0bc-a71303033a52": {
+    "mitigations": "MFA",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "8d37afb3-dbaf-4f05-be44-597293117d97": {
+    "mitigations": "MFA",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "e90b95a3-e2b1-45fb-af1d-47f1489281dc": {
+    "mitigations": "MFA",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "1d9add0d-a1ff-484e-9090-1b1b4191d187": {
+    "mitigations": "MFA",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "3098f0df-186c-430c-94dc-c53a575e2460": {
+    "mitigations": "To be analyzed",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "7b2300d9-00cf-4d75-8d38-0505ded756a7": {
+    "mitigations": "To be analyzed",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "53006017-753e-4322-8cc1-8c242a13ebc7": {
+    "mitigations": "Strong password in PAM",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "e25a469d-cb9c-46b0-bf3a-345128764231": {
+    "mitigations": "Login disabled",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "6cc10053-ff0d-4ea1-899a-8d2dd26a0f45": {
+    "mitigations": "To be analyzed",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "84fb074d-d476-4715-b4ae-657e6d82012f": {
+    "mitigations": "Login restricted to trusted locations",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "8eba5ab5-4a99-4f49-97d9-561d0808401c": {
+    "mitigations": "Login restricted to trusted locations",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "44a9650f-93d4-4bfd-ad4c-2f74eb1a8034": {
+    "mitigations": "Login restricted to trusted locations",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "229ac4f9-a470-42db-9e43-c95a9388b1b1": {
+    "mitigations": "To be analyzed",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "c4321a57-e18b-4b35-877a-038ca6640518": {
+    "mitigations": "Login restricted to trusted locations",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "40a5b2bb-7b69-4356-8f6a-28b96c54c4c0": {
+    "mitigations": "Login restricted to trusted locations",
+    "mitigated": 0,
+    "notMitigated": 0
+  },
+  "165aed6b-cec5-4a4f-be3b-37d968c62239": {
+    "mitigations": "To be analyzed",
+    "mitigated": 0,
+    "notMitigated": 0
+  }
+}

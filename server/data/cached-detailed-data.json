@@ -1,0 +1,217 @@
+{
+  "lastUpdated": "2026-02-06T17:55:58.233Z",
+  "vulnerabilityRatings": [
+    {
+      "ratingRange": "9-10",
+      "ratingLabel": "Critical",
+      "color": "#7f1d1d",
+      "meetingSLA": 8,
+      "notMeetingSLA": 24,
+      "lastWeek": {
+        "meetingSLA": null,
+        "notMeetingSLA": null
+      }
+    },
+    {
+      "ratingRange": "7-8.9",
+      "ratingLabel": "High",
+      "color": "#b91c1c",
+      "meetingSLA": 287,
+      "notMeetingSLA": 72,
+      "lastWeek": {
+        "meetingSLA": null,
+        "notMeetingSLA": null
+      }
+    },
+    {
+      "ratingRange": "4-6.9",
+      "ratingLabel": "Medium",
+      "color": "#d97706",
+      "meetingSLA": 1316,
+      "notMeetingSLA": 1035,
+      "lastWeek": {
+        "meetingSLA": null,
+        "notMeetingSLA": null
+      }
+    },
+    {
+      "ratingRange": "0-3.9",
+      "ratingLabel": "Low",
+      "color": "#65a30d",
+      "meetingSLA": 201,
+      "notMeetingSLA": 426,
+      "lastWeek": {
+        "meetingSLA": null,
+        "notMeetingSLA": null
+      }
+    }
+  ],
+  "trendData": {
+    "points": [
+      {
+        "date": "Aug 10",
+        "dateKey": "2025-08-10",
+        "you": 347,
+        "transportation": 342,
+        "population": 317
+      },
+      {
+        "date": "Aug 24",
+        "dateKey": "2025-08-24",
+        "you": 386,
+        "transportation": 351,
+        "population": 333
+      },
+      {
+        "date": "Sep 07",
+        "dateKey": "2025-09-07",
+        "you": 273,
+        "transportation": 344,
+        "population": 242
+      },
+      {
+        "date": "Oct 05",
+        "dateKey": "2025-10-05",
+        "you": 456,
+        "transportation": 344,
+        "population": 398
+      },
+      {
+        "date": "Oct 19",
+        "dateKey": "2025-10-19",
+        "you": 507,
+        "transportation": 459,
+        "population": 423
+      },
+      {
+        "date": "Nov 02",
+        "dateKey": "2025-11-02",
+        "you": 464,
+        "transportation": 458,
+        "population": 421
+      },
+      {
+        "date": "Nov 16",
+        "dateKey": "2025-11-16",
+        "you": 438,
+        "transportation": 488,
+        "population": 462
+      },
+      {
+        "date": "Nov 30",
+        "dateKey": "2025-11-30",
+        "you": 434,
+        "transportation": 477,
+        "population": 424
+      },
+      {
+        "date": "Dec 14",
+        "dateKey": "2025-12-14",
+        "you": 573,
+        "transportation": 506,
+        "population": 472
+      },
+      {
+        "date": "Dec 28",
+        "dateKey": "2025-12-28",
+        "you": 439,
+        "transportation": 467,
+        "population": 424
+      },
+      {
+        "date": "Jan 11",
+        "dateKey": "2026-01-11",
+        "you": 442,
+        "transportation": 448,
+        "population": 405
+      },
+      {
+        "date": "Jan 28",
+        "dateKey": "2026-01-28",
+        "you": 196,
+        "transportation": 482,
+        "population": 444
+      },
+      {
+        "date": "Feb 06",
+        "dateKey": "2026-02-06",
+        "you": 225,
+        "transportation": 246,
+        "population": 227
+      }
+    ],
+    "currentTrend": {
+      "value": 217,
+      "days": 14,
+      "direction": "down"
+    },
+    "currentScore": 225,
+    "grade": "B"
+  },
+  "businessContext": [
+    {
+      "tag": "BAM: BT",
+      "ces": 172,
+      "cesColor": "#22c55e",
+      "trend14Day": 27,
+      "trendDirection": "down",
+      "licensedAssets": 206
+    },
+    {
+      "tag": "BAM: CORP",
+      "ces": 241,
+      "cesColor": "#22c55e",
+      "trend14Day": 16,
+      "trendDirection": "up",
+      "licensedAssets": 10
+    },
+    {
+      "tag": "BAM: SHVN",
+      "ces": 294,
+      "cesColor": "#22c55e",
+      "trend14Day": 61,
+      "trendDirection": "down",
+      "licensedAssets": 40
+    },
+    {
+      "tag": "BAM: SSF",
+      "ces": 425,
+      "cesColor": "#f59e0b",
+      "trend14Day": 59,
+      "trendDirection": "down",
+      "licensedAssets": 13
+    },
+    {
+      "tag": "BAM: ST",
+      "ces": 257,
+      "cesColor": "#22c55e",
+      "trend14Day": 14,
+      "trendDirection": "down",
+      "licensedAssets": 21
+    },
+    {
+      "tag": "BAM: STC",
+      "ces": 411,
+      "cesColor": "#f59e0b",
+      "trend14Day": 30,
+      "trendDirection": "down",
+      "licensedAssets": 28
+    },
+    {
+      "tag": "BAM: TCS",
+      "ces": 256,
+      "cesColor": "#22c55e",
+      "trend14Day": 14,
+      "trendDirection": "up",
+      "licensedAssets": 59
+    },
+    {
+      "tag": "BAM: TCSFLEET",
+      "ces": 165,
+      "cesColor": "#22c55e",
+      "trend14Day": 430,
+      "trendDirection": "down",
+      "licensedAssets": 431
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "lastUpdated": "2026-02-06T17:55:58.233Z",
+  "cyberExposure": {
+    "current": 225,
+    "range": {
+      "min": 0,
+      "max": 1000
+    },
+    "riskLevel": "Low",
+    "riskRange": "0-349",
+    "grade": "B",
+    "trend": {
+      "value": 217,
+      "days": 14,
+      "direction": "down"
+    },
+    "comparisons": [
+      {
+        "label": "You",
+        "value": 225,
+        "color": "#06b6d4"
+      },
+      {
+        "label": "Transportation",
+        "value": 246,
+        "color": "#0284c7"
+      },
+      {
+        "label": "Population",
+        "value": 227,
+        "color": "#1e40af"
+      }
+    ],
+    "source": "tenable-one",
+    "cardName": "Global Exposure Card",
+    "lastUpdated": "2026-02-06T15:55:41.576Z"
+  },
+  "defenderScore": {
+    "percentage": 75,
+    "target": 60,
+    "similarSize": 45,
+    "allTenantsAverage": 51,
+    "currentScore": 1145.19,
+    "maxScore": 1526,
+    "lastUpdated": "2026-02-06T00:00:00Z",
+    "seatRange": "1001-10000"
+  }
+}

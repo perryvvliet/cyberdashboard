@@ -1,0 +1,59 @@
+.number-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md);
+  text-align: center;
+  flex: 1;
+}
+
+.number-value {
+  font-size: 3.5rem;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.number-value.status-success {
+  color: #009F4D;
+}
+
+.number-value.status-warning {
+  color: #f59e0b;
+}
+
+.number-value.status-danger {
+  color: #ef4444;
+}
+
+.number-value.status-neutral {
+  color: var(--color-text-primary);
+}
+
+.number-label {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  margin-top: var(--spacing-sm);
+  text-align: center;
+}
+
+.number-sublabel {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.number-target {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+
+/* Size Variants */
+.number-small .number-value {
+  font-size: 2.5rem;
+}
+
+.number-large .number-value {
+  font-size: 4.5rem;
+}

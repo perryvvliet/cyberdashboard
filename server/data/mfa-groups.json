@@ -1,0 +1,133 @@
+{
+  "lastUpdated": "2026-01-28T21:30:27.108Z",
+  "description": "Azure AD group IDs, names, and member counts for MFA personas",
+  "groups": [
+    {
+      "name": "#ALL-EMPLOYEES",
+      "id": "f510e525-139f-4567-947d-547ec53d4d33",
+      "found": true,
+      "memberCount": 2797,
+      "error": null
+    },
+    {
+      "name": "#ALL-CONTRACTORS",
+      "id": "77e1893d-a179-4866-a46d-ac79e4b3326a",
+      "found": true,
+      "memberCount": 911,
+      "error": null
+    },
+    {
+      "name": "#ALL-SEAPERSONNEL",
+      "id": "3e0cbe42-05bb-4d77-a0bc-a71303033a52",
+      "found": true,
+      "memberCount": 46,
+      "error": null
+    },
+    {
+      "name": "#ALL-JVPERSONNEL",
+      "id": "8d37afb3-dbaf-4f05-be44-597293117d97",
+      "found": true,
+      "memberCount": 179,
+      "error": null
+    },
+    {
+      "name": "#ALL-AGENTS",
+      "id": "3098f0df-186c-430c-94dc-c53a575e2460",
+      "found": true,
+      "memberCount": 177,
+      "error": null
+    },
+    {
+      "name": "#ALL-BARGES",
+      "id": "7b2300d9-00cf-4d75-8d38-0505ded756a7",
+      "found": true,
+      "memberCount": 32,
+      "error": null
+    },
+    {
+      "name": "CA-MFA FleetOfficeUsers",
+      "id": "e90b95a3-e2b1-45fb-af1d-47f1489281dc",
+      "found": true,
+      "memberCount": 62,
+      "error": null
+    },
+    {
+      "name": "CA-MFA Administrators",
+      "id": "1d9add0d-a1ff-484e-9090-1b1b4191d187",
+      "found": true,
+      "memberCount": 483,
+      "error": null
+    },
+    {
+      "name": "CA-MFA SVC-Accounts-[DYN]",
+      "id": "53006017-753e-4322-8cc1-8c242a13ebc7",
+      "found": true,
+      "memberCount": 378,
+      "error": null
+    },
+    {
+      "name": "CA-MFA Shared Mailbox[DYN]",
+      "id": "e25a469d-cb9c-46b0-bf3a-345128764231",
+      "found": true,
+      "memberCount": 1340,
+      "error": null
+    },
+    {
+      "name": "CA-MFA Shared Accounts-[DYN]",
+      "id": "6cc10053-ff0d-4ea1-899a-8d2dd26a0f45",
+      "found": true,
+      "memberCount": 289,
+      "error": null
+    },
+    {
+      "name": "CA-MFA NAVPC[DYN]",
+      "id": "44a9650f-93d4-4bfd-ad4c-2f74eb1a8034",
+      "found": true,
+      "memberCount": 103,
+      "error": null
+    },
+    {
+      "name": "CA-MFA Guest Accounts",
+      "id": "229ac4f9-a470-42db-9e43-c95a9388b1b1",
+      "found": true,
+      "memberCount": 1145,
+      "error": null
+    },
+    {
+      "name": "CA-MFA RMaccounts-[DYN]",
+      "id": "c4321a57-e18b-4b35-877a-038ca6640518",
+      "found": true,
+      "memberCount": 173,
+      "error": null
+    },
+    {
+      "name": "CA-MFA CAP[DYN]",
+      "id": "40a5b2bb-7b69-4356-8f6a-28b96c54c4c0",
+      "found": true,
+      "memberCount": 94,
+      "error": null
+    },
+    {
+      "name": "CA-MFA OtherAccounts[DYN]",
+      "id": "165aed6b-cec5-4a4f-be3b-37d968c62239",
+      "found": true,
+      "memberCount": 155,
+      "error": null
+    },
+    {
+      "name": "AP-MSO365-Vessel-email users",
+      "id": "8eba5ab5-4a99-4f49-97d9-561d0808401c",
+      "found": true,
+      "memberCount": 1299,
+      "error": null
+    },
+    {
+      "name": "FTP-Users",
+      "id": "84fb074d-d476-4715-b4ae-657e6d82012f",
+      "found": true,
+      "memberCount": 137,
+      "error": null
+    }
+  ],
+  "totalAzureUsers": 10697
+}
