@@ -1690,7 +1690,12 @@ function loadHistoricalData() {
       return parsed;
     }
   } catch (e) {
-    console.log('Error loading historical data:', e.message);
+    console.warn('Error loading historical data:', e.message);
+    // Return cached data if available (prevents data loss on transient JSON parse errors)
+    if (_cache.history) {
+      console.warn('Using cached historical data as fallback');
+      return _cache.history;
+    }
   }
   return { points: [], lastUpdated: null };
 }
@@ -1708,6 +1713,16 @@ function saveHistoricalData(data) {
 // Add today's score to historical data
 function updateHistoricalData(currentScore) {
   const history = loadHistoricalData();
+  
+  // Safeguard: if history is empty but the file exists, don't overwrite (prevents data loss from parse errors)
+  if (history.points.length === 0 && fs.existsSync(HISTORY_FILE)) {
+    const fileSize = fs.statSync(HISTORY_FILE).size;
+    if (fileSize > 100) {
+      console.warn(`[CES History] Refusing to overwrite ${fileSize}-byte history file with empty data. File may be corrupted — fix manually.`);
+      return history;
+    }
+  }
+  
   const benchmarks = loadIndustryBenchmarks();
   const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
   
