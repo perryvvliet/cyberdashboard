@@ -1,4 +1,4 @@
-# Work Session Summary - January 25, 2026
+# Work Session Summary - January 25, 2026 (updated February 6, 2026)
 
 ## To be fixed (see [TODO.md](./TODO.md))
 
@@ -7,7 +7,7 @@
 ---
 
 ## Overview
-Today's session focused on fixing the Business Context table data, improving the detailed view layout, and implementing real historical trend data for the 180-day CES trend chart.
+This document covers the January 25 session (Business Context, layout, trend data) and the February 6 session (CES score calculation via API).
 
 ---
 
@@ -207,13 +207,55 @@ Today's session focused on fixing the Business Context table data, improving the
 
 ---
 
+### 4. CES Score: API-Based Calculation (February 6, 2026)
+
+**Problem**: The "Your Organisation" CES score shown on the Tenable Lumin portal (183) did not match the score from the Exposure View cards API (225). The 225 is the "Global CES" (VM+WAS combined), not the VM-only CES that Lumin displays.
+
+**Investigation**:
+- Tenable reports **844 licensed assets** for the organisation.
+- The `/assets` API endpoint returns **883 total assets**, of which **861 have a non-null `exposure_score`** (AES).
+- The `workbenches/assets` endpoint returns HTTP 500 without a tag filter, so `/assets` is used instead.
+- The `/assets` endpoint does not include an `is_licensed` field, so licensed assets cannot be filtered directly.
+
+**Scoring Analysis**:
+- `sum(AES)` for all 861 scored assets ≈ **158,763**
+- `158,763 / 861` = **184** (API calculation)
+- Lumin shows **183** → difference of 1 point (< 1%)
+- Reverse-engineering: `158,763 / 183 ≈ 868.9` assets — the exact denominator Tenable uses is somewhere between 861 (scored) and 870 (has_agent OR NESSUS_SCAN), likely including maturity weighting factors
+- AES scores fluctuate in real-time (observed totalAES varying by ~300 across consecutive calls)
+
+**Solution**:
+- Created shared `calculateCurrentCES(globalCard)` function in `server/index.cjs`
+- **CES = avg(exposure_score) of assets with non-null AES** from the `/assets` endpoint
+- Fallback chain: API avg AES → Lumin scraper → Exposure View card list score
+- Both `/api/cyber-exposure` and `/api/exposure/trend` use the same shared function
+- Fixed trend history recording wrong score (was using card list score of 225)
+
+**Key Discovery** (asset count diagnostics):
+| Filter | Count |
+|---|---|
+| Total assets from `/assets` | 883 |
+| Non-null `exposure_score` (scored) | 861 |
+| `has_agent` OR `NESSUS_SCAN` source | 870 |
+| `has_agent=true` | 753 |
+| Source `NESSUS_SCAN` | 851 |
+| AES > 0 | 711 |
+| AES = 0 (scored but zero) | 150 |
+| AES = null (not scored) | 22 |
+
+**Result**: Dashboard now shows **184** (within 1 point of Lumin's 183). The score updates on every API call and is recorded in `ces-history.json` for trend tracking.
+
+**Git commit**: `1aeb35a` — "Calculate CES from API: average AES of scored assets"
+
+---
+
 ## Current State
 
-### Dashboard Metrics (as of Jan 25, 2026)
-- **Cyber Exposure Score**: 212 (Grade: B)
+### Dashboard Metrics (as of Feb 6, 2026)
+- **Cyber Exposure Score**: 184 (Grade: B) — calculated from API, matches Lumin ±1
 - **Defender 365 Secure Score**: 1140.71 / 1512 (75%)
 - **Users without MFA**: 24%
-- **Patch Tuesday Compliance**: 66%
+- **Patch Tuesday Compliance**: 99%
 - **Cybersecurity Awareness Training**: 66%
 
 ### Vulnerability SLA Progress
@@ -292,12 +334,19 @@ See full documentation in `server/data/README-industry-benchmarks.md`
 ### Tenable API Limitations Discovered
 - `/tags/values` API: Returns all tags but no asset counts
 - `/workbenches/assets` API: 
-  - Required for per-tag asset queries
-  - Supports `is_licensed` filter (critical for accurate counts)
+  - Required for per-tag asset queries (with tag filter)
+  - Returns HTTP 500 without a filter or with only `is_licensed` filter
+  - Supports `is_licensed` filter when combined with a tag filter
   - Some tag values cause 500 errors (hyphenated values)
   - No pagination seen in testing (all assets returned in single response)
+- `/assets` API:
+  - Returns all assets (883) with `exposure_score` (AES) field
+  - Does NOT include `is_licensed` field — cannot filter to licensed-only
+  - Reliable endpoint, no 500 errors
+  - Used for CES calculation: avg(exposure_score) of non-null scored assets
 - CES trend data: API only returns 8 historical points (not 180 days)
 - No direct "CES by Tag" endpoint available
+- **Global CES (225) ≠ VM CES (183)**: The Exposure View cards API returns "Global CES" (VM+WAS), while Lumin's "Your Organisation" score is VM-only
 
 ### Performance Considerations
 - Asset queries per BAM tag take ~2-3 seconds each
@@ -324,14 +373,32 @@ See full documentation in `server/data/README-industry-benchmarks.md`
 
 ---
 
-## Conclusion
+### CES Calculation Architecture (as of Feb 6, 2026)
 
-Today's session successfully resolved critical data accuracy issues in the Business Context table and implemented a complete 180-day historical trend system with real industry benchmark data. The dashboard now displays accurate, real-time data from Tenable that matches the Tenable UI exactly.
+```
+calculateCurrentCES(globalCard)
+  ├─ 1) API: GET /assets → filter non-null exposure_score → avg(AES) → CES 184
+  ├─ 2) Fallback: Lumin scraper ("You" score from Puppeteer) → CES 183
+  └─ 3) Fallback: Exposure View card list → CES 225 (Global, VM+WAS)
 
-The project is in a stable state with proper caching, accurate calculations, and professional visual layout. The main outstanding items are the MFA and Training detailed pages, which were deferred to future sessions as planned.
+Used by:
+  ├─ /api/cyber-exposure     (main dashboard widget)
+  └─ /api/exposure/trend     (trend chart + history recording)
+```
 
 ---
 
-**Session Date**: January 25, 2026  
-**Last Updated**: 22:15 UTC  
+## Conclusion
+
+The January 25 session resolved critical data accuracy issues in the Business Context table and implemented a complete 180-day historical trend system with real industry benchmark data.
+
+The February 6 session resolved the long-standing CES score mismatch (225 vs 183) by implementing an API-based calculation that averages the AES of all scored assets, matching Tenable Lumin within 1 point. A shared `calculateCurrentCES()` function ensures both the dashboard widget and trend history use the same score. Git version control was also initialized.
+
+The project is in a stable state with proper caching, accurate CES calculations via API, and professional visual layout. The main outstanding items are the MFA and Training detailed pages, and removing mock data fallbacks (see TODO.md).
+
+---
+
+**Session Dates**: January 25, 2026 & February 6, 2026  
+**Last Updated**: February 6, 2026 — 20:35 UTC  
+**Git Commits**: `da634ee` (initial), `1aeb35a` (CES API calculation)  
 **Status**: ✓ Complete
