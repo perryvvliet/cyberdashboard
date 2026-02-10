@@ -9,13 +9,9 @@ process.on('warning', (w) => {
   console.warn(w.name, w.message);
 });
 
-if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_INSECURE_TLS === '1') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
 
 const express = require('express');
 const cors = require('cors');
-const https = require('https');
 const fetch = require('node-fetch');
 const fs = require('fs');
 const path = require('path');
@@ -24,7 +20,6 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.join(__dirname, '.env') });
 dotenv.config({ path: path.join(__dirname, '.env.local') });
 
-const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 const app = express();
 const PORT = process.env.PORT || 3002;
 
@@ -59,7 +54,7 @@ async function getGraphToken() {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: params.toString(),
-    agent: httpsAgent,
+
   });
   if (!response.ok) {
     const err = await response.text();
@@ -78,7 +73,7 @@ async function findGroupByName(displayName, accessToken) {
     const graphUrl = `https://graph.microsoft.com/v1.0/groups?$filter=displayName eq '${encodeURIComponent(displayName)}'&$select=id,displayName`;
     const response = await fetch(graphUrl, {
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      agent: httpsAgent,
+  
     });
     if (!response.ok) return null;
     const data = await response.json();
@@ -94,7 +89,7 @@ async function getGroupById(groupId, accessToken) {
     const graphUrl = `https://graph.microsoft.com/v1.0/groups/${groupId}?$select=id,displayName`;
     const response = await fetch(graphUrl, {
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      agent: httpsAgent,
+  
     });
     if (!response.ok) return null;
     return await response.json();
@@ -139,7 +134,7 @@ async function getGroupMemberCount(groupId, accessToken) {
   try {
     const response = await fetch(countUrl, {
       headers: { 'Authorization': `Bearer ${accessToken}`, 'ConsistencyLevel': 'eventual' },
-      agent: httpsAgent,
+  
     });
     if (!response.ok) {
       if (response.status === 400 || response.status === 404) {
@@ -164,7 +159,7 @@ async function getGroupMembers(groupId, accessToken) {
     try {
       const response = await fetch(nextLink, {
         headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        agent: httpsAgent,
+    
       });
       if (!response.ok) {
         const err = await response.text();
@@ -183,7 +178,7 @@ async function getGroupMembers(groupId, accessToken) {
 
 async function getUserMFAStatus(userId, accessToken, retries = 3) {
   const url = `https://graph.microsoft.com/v1.0/users/${userId}/authentication/methods`;
-  const opts = { headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, agent: httpsAgent };
+  const opts = { headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' } };
   const mfaMethodKeywords = ['microsoftAuthenticator', 'phoneAuthentication', 'fido2', 'windowsHelloForBusiness'];
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
@@ -327,7 +322,7 @@ app.get('/mfa/groups', async (req, res) => {
       try {
         const r = await fetch('https://graph.microsoft.com/v1.0/users?$count=true&$select=id', {
           headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'ConsistencyLevel': 'eventual' },
-          agent: httpsAgent,
+      
         });
         if (r.ok) {
           const d = await r.json();
@@ -418,7 +413,7 @@ app.get('/mfa/check-user', async (req, res) => {
     const userUrl = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(upn)}?$select=id,displayName,userPrincipalName`;
     const userResponse = await fetch(userUrl, {
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      agent: httpsAgent,
+  
     });
     if (!userResponse.ok) {
       return res.status(userResponse.status).json({ success: false, error: `User not found: ${userResponse.status}` });
@@ -539,7 +534,7 @@ app.get('/mfa/status', async (req, res) => {
           try {
             const ur = await fetch(`https://graph.microsoft.com/v1.0/users/${userId}?$select=accountEnabled`, {
               headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-              agent: httpsAgent,
+          
             });
             if (ur.ok) {
               const ud = await ur.json();
@@ -618,7 +613,7 @@ app.get('/mfa/status', async (req, res) => {
     try {
       const r = await fetch('https://graph.microsoft.com/v1.0/users?$count=true&$select=id', {
         headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'ConsistencyLevel': 'eventual' },
-        agent: httpsAgent,
+    
       });
       if (r.ok) {
         const d = await r.json();

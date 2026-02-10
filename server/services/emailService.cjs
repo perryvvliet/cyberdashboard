@@ -6,12 +6,6 @@
  */
 
 const fetch = require('node-fetch');
-const https = require('https');
-
-// Create HTTPS agent that accepts self-signed certificates (for corporate proxies)
-const httpsAgent = new https.Agent({
-  rejectUnauthorized: false
-});
 
 /**
  * Send an email with PDF attachment via Microsoft Graph API
@@ -73,7 +67,6 @@ async function sendEmailWithAttachment({ accessToken, to, subject, body, attachm
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(emailPayload),
-    agent: httpsAgent,
   });
   
   if (!response.ok) {

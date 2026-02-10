@@ -13,16 +13,9 @@ process.on('warning', (w) => {
   console.warn(w.name, w.message);
 });
 
-// Workaround for corporate proxy/firewall SSL interception (opt-in).
-// Set ALLOW_INSECURE_TLS=1 in .env.server only if HTTPS requests fail due to proxy/self-signed certs.
-// In production, use proper CA certificates instead.
-if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_INSECURE_TLS === '1') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
 
 const express = require('express');
 const cors = require('cors');
-const https = require('https');
 const fetch = require('node-fetch');
 const fs = require('fs');
 const path = require('path');
@@ -33,11 +26,6 @@ require('dotenv').config({ path: '.env.server' });
 const { generateCombinedPDF } = require('./services/pdfGenerator.cjs');
 const { updateIndustryBenchmarks } = require('./scripts/update-industry-benchmarks.cjs');
 const { sendWeeklyReport } = require('./services/emailService.cjs');
-
-// Create HTTPS agent that accepts self-signed certificates (for corporate proxies)
-const httpsAgent = new https.Agent({
-  rejectUnauthorized: false
-});
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -103,7 +91,7 @@ async function getGraphToken() {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: params.toString(),
-    agent: httpsAgent,
+
   });
 
   if (!response.ok) {
@@ -163,7 +151,7 @@ app.get('/api/graph/secure-scores', async (req, res) => {
           'Authorization': `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        agent: httpsAgent,
+    
       }
     );
 
@@ -202,7 +190,7 @@ app.get('/api/defender-score', async (req, res) => {
           'Authorization': `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        agent: httpsAgent,
+    
       }
     );
 
@@ -282,7 +270,7 @@ app.get('/api/debug/secure-score', async (req, res) => {
           'Authorization': `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        agent: httpsAgent,
+    
       }
     );
 
@@ -372,7 +360,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
       `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
-        agent: httpsAgent,
+    
       }
     );
 
@@ -388,7 +376,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
         `${TENABLE_API_URL}/workbenches/vulnerabilities?filter.0.filter=severity&filter.0.quality=eq&filter.0.value=critical`,
         {
           headers,
-          agent: httpsAgent,
+      
         }
       );
 
@@ -397,7 +385,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
         `${TENABLE_API_URL}/assets`,
         {
           headers,
-          agent: httpsAgent,
+      
         }
       );
 
@@ -423,7 +411,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
           `${TENABLE_API_URL}/workbenches/vulnerabilities?filter.0.filter=severity&filter.0.quality=eq&filter.0.value=high`,
           {
             headers,
-            agent: httpsAgent,
+        
           }
         );
         if (highVulnResponse.ok) {
@@ -443,7 +431,7 @@ app.get('/api/cyber-exposure', async (req, res) => {
           {
             method: 'POST',
             headers,
-            agent: httpsAgent,
+        
             body: JSON.stringify({
               type: 'vuln',
               sourceType: 'cumulative',
@@ -603,7 +591,7 @@ app.get('/api/debug/tenable-cards', async (req, res) => {
       `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
-        agent: httpsAgent,
+    
       }
     );
 
@@ -675,7 +663,7 @@ app.get('/api/debug/tenable-endpoints', async (req, res) => {
           `${TENABLE_API_URL}${endpoint}`,
           {
             headers,
-            agent: httpsAgent,
+        
           }
         );
         
@@ -746,7 +734,7 @@ app.get('/api/debug/tenable', async (req, res) => {
       `${TENABLE_API_URL}/session`,
       {
         headers,
-        agent: httpsAgent,
+    
       }
     );
 
@@ -887,7 +875,7 @@ app.get('/api/vulnerabilities/vpr-summary', async (req, res) => {
       try {
         // Fetch meeting SLA count (found >= threshold date = within SLA)
         console.log(`Fetching ${vprRange.label} meeting SLA (VPR ${vprRange.min}-${vprRange.max}, first_found >= ${thresholdDateStr})...`);
-        const meetingResp = await fetch(meetingSlaUrl.toString(), { headers, agent: httpsAgent });
+        const meetingResp = await fetch(meetingSlaUrl.toString(), { headers });
         if (meetingResp.ok) {
           const meetingData = await meetingResp.json();
           const vulns = meetingData.vulnerabilities || [];
@@ -900,7 +888,7 @@ app.get('/api/vulnerabilities/vpr-summary', async (req, res) => {
 
         // Fetch not meeting SLA count (found < threshold date = older than SLA)
         console.log(`Fetching ${vprRange.label} not meeting SLA (VPR ${vprRange.min}-${vprRange.max}, first_found < ${thresholdDateStr})...`);
-        const notMeetingResp = await fetch(notMeetingSlaUrl.toString(), { headers, agent: httpsAgent });
+        const notMeetingResp = await fetch(notMeetingSlaUrl.toString(), { headers });
         if (notMeetingResp.ok) {
           const notMeetingData = await notMeetingResp.json();
           const vulns = notMeetingData.vulnerabilities || [];
@@ -1138,7 +1126,7 @@ app.get('/api/debug/filters', async (req, res) => {
     
     const response = await fetch(`${TENABLE_API_URL}/filters/workbenches/vulnerabilities`, {
       headers,
-      agent: httpsAgent,
+  
     });
     
     if (!response.ok) {
@@ -1175,7 +1163,7 @@ app.get('/api/debug/test-plugin-pattern', async (req, res) => {
       url.searchParams.set('filter.0.value', pattern);
       
       try {
-        const response = await fetch(url.toString(), { headers, agent: httpsAgent });
+        const response = await fetch(url.toString(), { headers });
         if (response.ok) {
           const data = await response.json();
           const vulns = data.vulnerabilities || [];
@@ -1343,7 +1331,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     console.log('Fetching TOTAL Patch Tuesday vulnerabilities...');
     console.log(`  URL: ${totalUrl.toString()}`);
     
-    const totalResponse = await fetch(totalUrl.toString(), { headers, agent: httpsAgent });
+    const totalResponse = await fetch(totalUrl.toString(), { headers });
     
     let totalVulns = 0;
     let totalPlugins = [];
@@ -1364,7 +1352,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
         totalUrl.searchParams.set('filter.0.value', patternForMatch);
         workingPattern = patternForMatch;
         console.log(`  Trying pattern: ${patternForMatch}`);
-        const retryResponse = await fetch(totalUrl.toString(), { headers, agent: httpsAgent });
+        const retryResponse = await fetch(totalUrl.toString(), { headers });
         if (retryResponse.ok) {
           const retryData = await retryResponse.json();
           totalPlugins = retryData.vulnerabilities || [];
@@ -1377,7 +1365,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
             const simplerPattern = `(${targetMonth} ${targetYear})`;
             totalUrl.searchParams.set('filter.0.value', simplerPattern);
             workingPattern = simplerPattern;
-            const retry2Response = await fetch(totalUrl.toString(), { headers, agent: httpsAgent });
+            const retry2Response = await fetch(totalUrl.toString(), { headers });
             if (retry2Response.ok) {
               const retry2Data = await retry2Response.json();
               totalPlugins = retry2Data.vulnerabilities || [];
@@ -1400,7 +1388,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
       // Try with "match" operator as fallback
       console.log('  Trying with "match" operator instead...');
       totalUrl.searchParams.set('filter.0.quality', 'match');
-      const retryResponse = await fetch(totalUrl.toString(), { headers, agent: httpsAgent });
+      const retryResponse = await fetch(totalUrl.toString(), { headers });
       if (retryResponse.ok) {
         const retryData = await retryResponse.json();
         totalPlugins = retryData.vulnerabilities || [];
@@ -1437,7 +1425,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     console.log('Fetching NOT FIXED Patch Tuesday vulnerabilities (includes Resurfaced)...');
     console.log(`  URL: ${notFixedUrl.toString()}`);
     
-    const notFixedResponse = await fetch(notFixedUrl.toString(), { headers, agent: httpsAgent });
+    const notFixedResponse = await fetch(notFixedUrl.toString(), { headers });
     
     let notFixedVulns = 0;
     let notFixedPlugins = [];
@@ -1451,7 +1439,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
       if (notFixedVulns === 0 && totalVulns > 0) {
         console.log('  No results with "eq", trying "match" operator (supports wildcards)...');
         notFixedUrl.searchParams.set('filter.0.quality', 'match');
-        const retryResponse = await fetch(notFixedUrl.toString(), { headers, agent: httpsAgent });
+        const retryResponse = await fetch(notFixedUrl.toString(), { headers });
         if (retryResponse.ok) {
           const retryData = await retryResponse.json();
           notFixedPlugins = retryData.vulnerabilities || [];
@@ -1468,7 +1456,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
       // Try with "match" operator as fallback
       console.log('  Trying with "match" operator instead...');
       notFixedUrl.searchParams.set('filter.0.quality', 'match');
-      const retryResponse = await fetch(notFixedUrl.toString(), { headers, agent: httpsAgent });
+      const retryResponse = await fetch(notFixedUrl.toString(), { headers });
       if (retryResponse.ok) {
         const retryData = await retryResponse.json();
         notFixedPlugins = retryData.vulnerabilities || [];
@@ -1503,7 +1491,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     console.log('Fetching RESURFACED Patch Tuesday vulnerabilities...');
     console.log(`  URL: ${resurfacedUrl.toString()}`);
     
-    const resurfacedResponse = await fetch(resurfacedUrl.toString(), { headers, agent: httpsAgent });
+    const resurfacedResponse = await fetch(resurfacedUrl.toString(), { headers });
     
     let resurfacedVulns = 0;
     if (resurfacedResponse.ok) {
@@ -1539,7 +1527,7 @@ app.get('/api/patch-tuesday', async (req, res) => {
     console.log('Fetching FIXED Patch Tuesday vulnerabilities...');
     console.log(`  URL: ${fixedUrl.toString()}`);
     
-    const fixedResponse = await fetch(fixedUrl.toString(), { headers, agent: httpsAgent });
+    const fixedResponse = await fetch(fixedUrl.toString(), { headers });
     
     let fixedVulns = 0;
     if (fixedResponse.ok) {
@@ -1615,7 +1603,7 @@ async function calculateCurrentCES(globalCard) {
 
   // 1) API: average exposure_score of assets with non-null AES
   try {
-    const resp = await fetch(`${TENABLE_API_URL}/assets`, { headers: getTenableHeaders(), agent: httpsAgent });
+    const resp = await fetch(`${TENABLE_API_URL}/assets`, { headers: getTenableHeaders() });
     if (resp.ok) {
       const data = await resp.json();
       const allAssets = data.assets || [];
@@ -2086,7 +2074,7 @@ app.get('/api/exposure/trend', async (req, res) => {
       `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
-        agent: httpsAgent,
+    
       }
     );
 
@@ -2136,7 +2124,7 @@ app.get('/api/exposure/trend', async (req, res) => {
         console.log(`Trying endpoint: ${endpointUrl}`);
         const response = await fetch(endpointUrl, {
           headers,
-          agent: httpsAgent,
+      
         });
 
         if (response.ok) {
@@ -2434,7 +2422,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
       `${TENABLE_API_URL}/api/v1/t1/exposure-view/cards`,
       {
         headers,
-        agent: httpsAgent,
+    
       }
     );
 
@@ -2455,7 +2443,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
         `${TENABLE_API_URL}/tags/values`,
         {
           headers,
-          agent: httpsAgent,
+      
         }
       );
       if (tagsResponse.ok) {
@@ -2642,7 +2630,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
           
           let assetsResponse = await fetch(assetsUrl.toString(), {
             headers,
-            agent: httpsAgent,
+        
           });
           
           // If 500, try alternative tag values (e.g. TCS-FLEET for TCSFLEET) then try without is_licensed, then fallback to filter in code
@@ -2658,7 +2646,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
               altUrl.searchParams.set('filter.1.quality', 'eq');
               altUrl.searchParams.set('filter.1.value', 'true');
               altUrl.searchParams.set('all_fields', 'full');
-              assetsResponse = await fetch(altUrl.toString(), { headers, agent: httpsAgent });
+              assetsResponse = await fetch(altUrl.toString(), { headers });
               if (assetsResponse.ok) break;
             }
           }
@@ -2670,7 +2658,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
             retry1Url.searchParams.set('filter.0.quality', 'eq');
             retry1Url.searchParams.set('filter.0.value', divisionValue);
             retry1Url.searchParams.set('all_fields', 'full');
-            assetsResponse = await fetch(retry1Url.toString(), { headers, agent: httpsAgent });
+            assetsResponse = await fetch(retry1Url.toString(), { headers });
             for (const altValue of valueVariants) {
               if (assetsResponse.ok) break;
               if (altValue === divisionValue) continue;
@@ -2679,7 +2667,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
               altUrl.searchParams.set('filter.0.quality', 'eq');
               altUrl.searchParams.set('filter.0.value', altValue);
               altUrl.searchParams.set('all_fields', 'full');
-              assetsResponse = await fetch(altUrl.toString(), { headers, agent: httpsAgent });
+              assetsResponse = await fetch(altUrl.toString(), { headers });
             }
           }
           
@@ -2692,7 +2680,7 @@ app.get('/api/exposure/by-tag', async (req, res) => {
             allAssetsUrl.searchParams.set('all_fields', 'full');
             const allAssetsResponse = await fetch(allAssetsUrl.toString(), {
               headers,
-              agent: httpsAgent,
+          
             });
             
             if (allAssetsResponse.ok) {

@@ -18,10 +18,6 @@ require('dotenv').config({ path: '.env.server' });
 const PORT = process.env.PORT || 3001;
 const BASE_URL = `http://localhost:${PORT}`;
 
-// Workaround for corporate proxy/firewall SSL interception
-if (process.env.NODE_ENV !== 'production') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
 
 async function updateCachedData() {
   try {
