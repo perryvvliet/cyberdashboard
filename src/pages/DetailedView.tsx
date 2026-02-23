@@ -106,33 +106,39 @@ export default function DetailedView() {
   })
 
   /**
-   * Fetch fresh data from API and update cache
+   * Fetch fresh data from API and update cache.
+   * When skipServerCache is true (e.g. during Refresh), do not apply server-cached data so the
+   * chart keeps showing current data until live API results arrive (avoids flashing stale Feb 06 trend).
    */
-  const fetchFreshData = useCallback(async (controller: AbortController) => {
-    // First, try to load server-side cached data (for initial render)
-    try {
-      const cachedResponse = await fetch('/api/detailed-view/cached', { signal: controller.signal })
-      const cachedResult = await cachedResponse.json()
-      
-      if (controller.signal.aborted) return
+  const fetchFreshData = useCallback(async (controller: AbortController, options?: { skipServerCache?: boolean }) => {
+    const skipServerCache = options?.skipServerCache === true
 
-      if (cachedResult.success && cachedResult.data) {
-        if (cachedResult.data.vulnerabilityRatings?.length > 0) {
-          setVprData(cachedResult.data.vulnerabilityRatings)
-          setApiState(prev => ({ ...prev, vpr: { ...prev.vpr, loading: false } }))
+    // First, try to load server-side cached data (for initial load only — skip during Refresh)
+    if (!skipServerCache) {
+      try {
+        const cachedResponse = await fetch('/api/detailed-view/cached', { signal: controller.signal })
+        const cachedResult = await cachedResponse.json()
+        
+        if (controller.signal.aborted) return
+
+        if (cachedResult.success && cachedResult.data) {
+          if (cachedResult.data.vulnerabilityRatings?.length > 0) {
+            setVprData(cachedResult.data.vulnerabilityRatings)
+            setApiState(prev => ({ ...prev, vpr: { ...prev.vpr, loading: false } }))
+          }
+          if (cachedResult.data.trendData?.points?.length > 0) {
+            setTrendData(cachedResult.data.trendData)
+            setApiState(prev => ({ ...prev, trend: { ...prev.trend, loading: false } }))
+          }
+          if (cachedResult.data.businessContext?.length > 0) {
+            setBusinessContext(cachedResult.data.businessContext)
+            setApiState(prev => ({ ...prev, business: { ...prev.business, loading: false } }))
+          }
         }
-        if (cachedResult.data.trendData?.points?.length > 0) {
-          setTrendData(cachedResult.data.trendData)
-          setApiState(prev => ({ ...prev, trend: { ...prev.trend, loading: false } }))
+      } catch (error) {
+        if ((error as Error).name !== 'AbortError') {
+          console.warn('Failed to load server cached data:', error)
         }
-        if (cachedResult.data.businessContext?.length > 0) {
-          setBusinessContext(cachedResult.data.businessContext)
-          setApiState(prev => ({ ...prev, business: { ...prev.business, loading: false } }))
-        }
-      }
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') {
-        console.warn('Failed to load server cached data:', error)
       }
     }
 
@@ -263,7 +269,7 @@ export default function DetailedView() {
     
     const controller = new AbortController()
     try {
-      await fetchFreshData(controller)
+      await fetchFreshData(controller, { skipServerCache: true })
     } finally {
       setIsRefreshing(false)
     }

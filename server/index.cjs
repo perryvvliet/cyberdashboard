@@ -2197,23 +2197,21 @@ app.get('/api/exposure/trend', async (req, res) => {
       points = filterTo14DayIntervals(points);
       console.log(`[FILTER] After filtering (Tenable API path): ${points.length} points`);
       
-      // Ensure the latest point uses current Tenable API data
+      // Ensure the latest point uses current data so detailed page matches main page (CES widget)
       if (points.length > 0) {
         const latestPoint = points[points.length - 1];
         const today = new Date().toISOString().split('T')[0];
         const latestDateKey = latestPoint.dateKey;
-        
-        // If the latest point is today or very recent, update it with current API data
+        const latestBenchmark = getLatestIndustryBenchmark();
+        // Always set Transportation/Population from latest benchmark so detailed view matches main page
+        if (latestBenchmark.transportation != null) latestPoint.transportation = latestBenchmark.transportation;
+        if (latestBenchmark.population != null) latestPoint.population = latestBenchmark.population;
+        // If the latest point is today or very recent, also update "you" to current score
         if (latestDateKey === today || (latestDateKey && Math.abs(new Date(latestDateKey) - new Date(today)) < 2 * 24 * 60 * 60 * 1000)) {
-          // Use same source as main page: chronologically latest from industry-benchmarks.json
-          const latestBenchmark = getLatestIndustryBenchmark();
-          
-          // Update latest point with current Tenable API data
-          latestPoint.you = currentScore; // Current score from Tenable API
-          if (latestBenchmark.transportation != null) latestPoint.transportation = latestBenchmark.transportation;
-          if (latestBenchmark.population != null) latestPoint.population = latestBenchmark.population;
-          
+          latestPoint.you = currentScore;
           console.log(`Updated latest point with current API data: SNL=${currentScore}, Transportation=${latestBenchmark.transportation}, Population=${latestBenchmark.population}`);
+        } else {
+          console.log(`Updated latest point Transportation/Population to match main page: ${latestBenchmark.transportation}, ${latestBenchmark.population}`);
         }
       }
     } else {
@@ -2340,24 +2338,22 @@ app.get('/api/exposure/trend', async (req, res) => {
       points = filtered;
       console.log(`[FILTER] Filtered ${pointsWithDates.length} points down to ${points.length} points`);
       
-      // Ensure the latest point uses current Tenable API data
+      // Ensure the latest point uses current data so detailed page matches main page (CES widget)
       if (points.length > 0) {
         const latestPoint = points[points.length - 1];
         const today = new Date().toISOString().split('T')[0];
-        const latestDateKey = latestPoint.dateKey || (latestPoint.date ? 
+        const latestDateKey = latestPoint.dateKey || (latestPoint.date ?
           new Date(latestPoint.date + ' ' + new Date().getFullYear()).toISOString().split('T')[0] : null);
-        
-        // If the latest point is today or very recent, update it with current API data
+        const latestBenchmark = getLatestIndustryBenchmark();
+        // Always set Transportation/Population from latest benchmark so detailed view matches main page
+        if (latestBenchmark.transportation != null) latestPoint.transportation = latestBenchmark.transportation;
+        if (latestBenchmark.population != null) latestPoint.population = latestBenchmark.population;
+        // If the latest point is today or very recent, also update "you" to current score
         if (latestDateKey === today || (latestDateKey && Math.abs(new Date(latestDateKey) - new Date(today)) < 2 * 24 * 60 * 60 * 1000)) {
-          // Use same source as main page: chronologically latest from industry-benchmarks.json
-          const latestBenchmark = getLatestIndustryBenchmark();
-          
-          // Update latest point with current Tenable API data
-          latestPoint.you = currentScore; // Current score from Tenable API
-          if (latestBenchmark.transportation != null) latestPoint.transportation = latestBenchmark.transportation;
-          if (latestBenchmark.population != null) latestPoint.population = latestBenchmark.population;
-          
+          latestPoint.you = currentScore;
           console.log(`Updated latest point with current API data: SNL=${currentScore}, Transportation=${latestBenchmark.transportation}, Population=${latestBenchmark.population}`);
+        } else {
+          console.log(`Updated latest point Transportation/Population to match main page: ${latestBenchmark.transportation}, ${latestBenchmark.population}`);
         }
       }
     }

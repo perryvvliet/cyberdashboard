@@ -1,13 +1,6 @@
 {
   "points": [
     {
-      "dateKey": "2025-07-27",
-      "date": "Jul 27",
-      "you": 375,
-      "transportation": 372,
-      "population": null
-    },
-    {
       "dateKey": "2025-08-10",
       "date": "Aug 10",
       "you": 347,
@@ -160,7 +153,35 @@
       "you": 184,
       "transportation": 246,
       "population": 227
+    },
+    {
+      "dateKey": "2026-02-09",
+      "date": "Feb 09",
+      "you": 186,
+      "transportation": 442,
+      "population": 400
+    },
+    {
+      "dateKey": "2026-02-10",
+      "date": "Feb 10",
+      "you": 186,
+      "transportation": 441,
+      "population": 399
+    },
+    {
+      "dateKey": "2026-02-12",
+      "date": "Feb 12",
+      "you": 279,
+      "transportation": 438,
+      "population": 397
+    },
+    {
+      "dateKey": "2026-02-23",
+      "date": "Feb 23",
+      "you": 275,
+      "transportation": 479,
+      "population": 452
     }
   ],
-  "lastUpdated": "2026-02-06T21:45:23.140Z"
+  "lastUpdated": "2026-02-23T07:17:48.952Z"
 }

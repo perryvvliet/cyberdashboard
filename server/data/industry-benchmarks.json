@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-02-06T21:39:37.821Z",
+  "lastUpdated": "2026-02-23T07:18:09.509Z",
   "description": "Historical industry benchmark data for Transportation and Population sectors from Tenable",
   "dataPoints": [
     {
@@ -97,8 +97,28 @@
       "date": "2026-02-06",
       "transportation": 246,
       "population": 227
+    },
+    {
+      "date": "2026-02-09",
+      "transportation": 442,
+      "population": 400
+    },
+    {
+      "date": "2026-02-10",
+      "transportation": 441,
+      "population": 399
+    },
+    {
+      "date": "2026-02-12",
+      "transportation": 438,
+      "population": 397
+    },
+    {
+      "date": "2026-02-23",
+      "transportation": 479,
+      "population": 452
     }
   ],
-  "latestYouScore": 183,
-  "latestYouScoreDate": "2026-02-06"
+  "latestYouScore": 276,
+  "latestYouScoreDate": "2026-02-23"
 }
