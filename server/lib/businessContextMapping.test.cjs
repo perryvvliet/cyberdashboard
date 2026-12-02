@@ -45,6 +45,31 @@ test('computeTrendFromCesTrend returns null for undated long series (prefer stor
   assert.strictEqual(result, null);
 });
 
+test('computeTrendFromCesTrend returns null for frozen series older than 14 days', () => {
+  const now = new Date('2026-03-01T12:00:00Z');
+  const result = computeTrendFromCesTrend(
+    [
+      { date: '2026-01-10', ces_score: 400 },
+      { date: '2026-01-20', ces_score: 350 }, // newest already >14 days old
+    ],
+    now
+  );
+  assert.strictEqual(result, null);
+});
+
+test('resolveTrend14Day falls back to stored for frozen stale series', () => {
+  const now = new Date('2026-03-01T12:00:00Z');
+  const result = resolveTrend14Day({
+    cesTrend: [
+      { date: '2026-01-10', ces_score: 400 },
+      { date: '2026-01-20', ces_score: 350 },
+    ],
+    trendInfo: { trend14Day: 27, trendDirection: 'down' },
+    now,
+  });
+  assert.deepStrictEqual(result, { trend14Day: 27, trendDirection: 'down' });
+});
+
 test('computeTrendFromCesTrend allows undated 2-point series', () => {
   const result = computeTrendFromCesTrend([{ ces_score: 300 }, { ces_score: 190 }]);
   assert.deepStrictEqual(result, { trend14Day: 110, trendDirection: 'down' });

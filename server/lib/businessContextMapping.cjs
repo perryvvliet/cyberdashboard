@@ -64,12 +64,23 @@ function computeTrendFromCesTrend(cesTrend, now = new Date()) {
     cutoff.setDate(cutoff.getDate() - TREND_WINDOW_DAYS);
     cutoff.setHours(23, 59, 59, 999);
 
+    // Frozen/stale series: newest point already older than the 14-day window →
+    // baseline would equal latest and report a spurious ↑0. Fall back to stored.
+    if (latest.date <= cutoff) {
+      return null;
+    }
+
     const atOrBefore = dated.filter((p) => p.date <= cutoff);
     const baseline = atOrBefore.length > 0 ? atOrBefore[atOrBefore.length - 1] : dated[0];
 
     // If the entire series is newer than 14 days, prefer stored trend over a
     // shorter-window first→last delta (card lists often default to ~30 days).
     if (atOrBefore.length === 0 && dated[0].date > cutoff) {
+      return null;
+    }
+
+    // Same-point baseline/latest (no span across the window) → not a real 14-day delta
+    if (baseline === latest || baseline.date.getTime() === latest.date.getTime()) {
       return null;
     }
 
