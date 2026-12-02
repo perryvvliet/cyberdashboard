@@ -199,6 +199,91 @@ function buildBusinessContextItem({
   };
 }
 
+/**
+ * Match an exposure card to the best BAM tag.
+ * Prefers exact name/value equality, then the longest division token that is a
+ * whole-token match — so "STC" binds to BAM: STC (not BAM: ST) and "TCSFLEET"
+ * binds to BAM: TCSFLEET (not BAM: TCS).
+ *
+ * @param {object} card
+ * @param {Map<string, object>|Iterable<[string, object]>} bamTagEntries
+ * @returns {string|null} matched BAM tag name, or null
+ */
+function matchCardToBamTag(card, bamTagEntries) {
+  if (!card) return null;
+  const cardNameUpper = String(card.name || '').trim().toUpperCase();
+  const cardTagValue = String(card.tag_value || '').trim().toUpperCase();
+  const entries = bamTagEntries instanceof Map ? [...bamTagEntries.entries()] : [...bamTagEntries];
+
+  let best = null; // { tagName, score }
+
+  for (const [bamTagName, tagObj] of entries) {
+    const divisionName = String(bamTagName).replace(/^BAM:\s*/i, '').trim().toUpperCase();
+    const tagValue = String(tagObj?.value || '').trim().toUpperCase();
+    if (!divisionName && !tagValue) continue;
+
+    let score = 0;
+
+    // Exact equality on card name or tag value / card.tag_value
+    if (cardNameUpper && (cardNameUpper === divisionName || cardNameUpper === tagValue)) {
+      score = 1000 + divisionName.length;
+    } else if (cardTagValue && (cardTagValue === divisionName || cardTagValue === tagValue)) {
+      score = 1000 + divisionName.length;
+    } else if (cardNameUpper && divisionName) {
+      // Whole-token containment only (avoid ST matching inside STC via bare includes).
+      // Match when card name equals division, or card tokens include the full division
+      // as its own token (split on non-alphanumeric).
+      const tokens = cardNameUpper.split(/[^A-Z0-9]+/).filter(Boolean);
+      if (tokens.includes(divisionName)) {
+        score = 100 + divisionName.length;
+      }
+    }
+
+    if (score > 0 && (!best || score > best.score)) {
+      best = { tagName: bamTagName, score };
+    }
+  }
+
+  return best ? best.tagName : null;
+}
+
+/**
+ * Build card → BAM tag index with collision-safe matching.
+ * Each card binds to at most one tag; if two cards claim the same tag, keep the
+ * higher-scoring (exact/longer) match.
+ *
+ * @param {object[]} cards
+ * @param {Map<string, object>} bamTagMap
+ * @returns {Map<string, object>} bamTagName → card
+ */
+function indexCardsByBamTag(cards, bamTagMap) {
+  const cardByBamTag = new Map();
+  const scoreByTag = new Map();
+
+  for (const card of cards || []) {
+    if (card.type === 'GLOBAL' || card.card_type === 'GLOBAL' || card.is_global_card) continue;
+
+    const matchedTag = matchCardToBamTag(card, bamTagMap);
+    if (!matchedTag) continue;
+
+    const divisionName = matchedTag.replace(/^BAM:\s*/i, '').trim().toUpperCase();
+    const cardNameUpper = String(card.name || '').trim().toUpperCase();
+    const score =
+      cardNameUpper === divisionName ||
+      cardNameUpper === String(bamTagMap.get(matchedTag)?.value || '').trim().toUpperCase()
+        ? 1000 + divisionName.length
+        : 100 + divisionName.length;
+
+    const prevScore = scoreByTag.get(matchedTag) || 0;
+    if (!cardByBamTag.has(matchedTag) || score > prevScore) {
+      cardByBamTag.set(matchedTag, card);
+      scoreByTag.set(matchedTag, score);
+    }
+  }
+
+  return cardByBamTag;
+}
+
 module.exports = {
   TREND_WINDOW_DAYS,
   computeTrendFromCesTrend,
@@ -206,4 +291,6 @@ module.exports = {
   resolveTrend14Day,
   buildBusinessContextItem,
   parseTrendPointDate,
+  matchCardToBamTag,
+  indexCardsByBamTag,
 };

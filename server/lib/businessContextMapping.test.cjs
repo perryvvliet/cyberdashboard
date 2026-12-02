@@ -8,6 +8,8 @@ const {
   resolveLicensedAssetCount,
   resolveTrend14Day,
   buildBusinessContextItem,
+  matchCardToBamTag,
+  indexCardsByBamTag,
 } = require('./businessContextMapping.cjs');
 const { filterToLicensedAssets } = require('./fetchLicensedAssetsForBamTag.cjs');
 
@@ -151,6 +153,41 @@ test('filterToLicensedAssets accepts last_licensed_scan_date (Tenable workbench 
 test('filterToLicensedAssets returns empty when no licensed signals (avoid counting all)', () => {
   const filtered = filterToLicensedAssets([{ id: 1 }, { id: 2 }]);
   assert.deepStrictEqual(filtered, []);
+});
+
+test('matchCardToBamTag prefers exact longer division over shorter substring (ST/STC)', () => {
+  const bamTagMap = new Map([
+    ['BAM: ST', { value: 'ST' }],
+    ['BAM: STC', { value: 'STC' }],
+  ]);
+  assert.strictEqual(matchCardToBamTag({ name: 'STC' }, bamTagMap), 'BAM: STC');
+  assert.strictEqual(matchCardToBamTag({ name: 'ST' }, bamTagMap), 'BAM: ST');
+});
+
+test('matchCardToBamTag prefers TCSFLEET over TCS for longer card name', () => {
+  const bamTagMap = new Map([
+    ['BAM: TCS', { value: 'TCS' }],
+    ['BAM: TCSFLEET', { value: 'TCSFLEET' }],
+  ]);
+  assert.strictEqual(matchCardToBamTag({ name: 'TCSFLEET' }, bamTagMap), 'BAM: TCSFLEET');
+  assert.strictEqual(matchCardToBamTag({ name: 'TCS' }, bamTagMap), 'BAM: TCS');
+});
+
+test('indexCardsByBamTag does not let longer card bind to shorter tag', () => {
+  const bamTagMap = new Map([
+    ['BAM: ST', { value: 'ST' }],
+    ['BAM: STC', { value: 'STC' }],
+    ['BAM: TCS', { value: 'TCS' }],
+    ['BAM: TCSFLEET', { value: 'TCSFLEET' }],
+  ]);
+  const indexed = indexCardsByBamTag(
+    [{ name: 'ST' }, { name: 'STC' }, { name: 'TCS' }, { name: 'TCSFLEET' }],
+    bamTagMap
+  );
+  assert.strictEqual(indexed.get('BAM: ST')?.name, 'ST');
+  assert.strictEqual(indexed.get('BAM: STC')?.name, 'STC');
+  assert.strictEqual(indexed.get('BAM: TCS')?.name, 'TCS');
+  assert.strictEqual(indexed.get('BAM: TCSFLEET')?.name, 'TCSFLEET');
 });
 
 console.log(process.exitCode ? 'FAILED' : 'All mapping tests passed');

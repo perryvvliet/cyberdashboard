@@ -30,6 +30,7 @@ const {
   resolveLicensedAssetCount,
   resolveTrend14Day,
   buildBusinessContextItem,
+  indexCardsByBamTag,
 } = require('./lib/businessContextMapping.cjs');
 const {
   fetchLicensedAssetsForBamTag,
@@ -2532,27 +2533,12 @@ app.get('/api/exposure/by-tag', async (req, res) => {
     
     console.log(`Identified ${bamTagMap.size} BAM tags from tags API`);
 
-    // Index non-global cards by BAM division for CES + live trend enrichment
-    const cardByBamTag = new Map();
-    cards.forEach(card => {
-      if (card.type === 'GLOBAL' || card.card_type === 'GLOBAL' || card.is_global_card) return;
-      
-      const cardName = (card.name || '').trim();
-      for (const [bamTagName, tagObj] of bamTagMap.entries()) {
-        const divisionName = bamTagName.replace(/^BAM:\s*/i, '').trim().toUpperCase();
-        const cardNameUpper = cardName.toUpperCase();
-        const tagValue = (tagObj.value || '').toUpperCase();
-        
-        if (cardNameUpper === divisionName || 
-            cardNameUpper === tagValue ||
-            cardNameUpper.includes(divisionName) ||
-            (card.tag_value && card.tag_value.toUpperCase() === divisionName)) {
-          cardByBamTag.set(bamTagName, card);
-          console.log(`Matched card "${cardName}" to BAM tag "${bamTagName}"`);
-          break;
-        }
-      }
-    });
+    // Index non-global cards by BAM division for CES + live trend enrichment.
+    // Exact / longest-token match — avoids ST↔STC and TCS↔TCSFLEET collisions.
+    const cardByBamTag = indexCardsByBamTag(cards, bamTagMap);
+    for (const [bamTagName, card] of cardByBamTag.entries()) {
+      console.log(`Matched card "${card.name || ''}" to BAM tag "${bamTagName}"`);
+    }
 
     console.log(`Querying licensed assets for ${bamTagMap.size} BAM tags (card-matched and unmatched)`);
 
