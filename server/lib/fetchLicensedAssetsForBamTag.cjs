@@ -8,6 +8,19 @@
  * @param {object[]} assets
  * @returns {object[]}
  */
+function getLicensedScanMarker(asset) {
+  if (!asset || typeof asset !== 'object') return null;
+  // Tenable workbench assets expose last_licensed_scan_date; some payloads
+  // also use last_licensed_scan_time. Treat either as a licensed signal.
+  return (
+    asset.last_licensed_scan_date ||
+    asset['last_licensed_scan_date'] ||
+    asset.last_licensed_scan_time ||
+    asset['last_licensed_scan_time'] ||
+    null
+  );
+}
+
 function filterToLicensedAssets(assets) {
   if (!Array.isArray(assets) || assets.length === 0) return [];
 
@@ -15,8 +28,7 @@ function filterToLicensedAssets(assets) {
     (a) =>
       a.is_licensed != null ||
       a.licensed != null ||
-      a.last_licensed_scan_time != null ||
-      a['last_licensed_scan_time'] != null
+      getLicensedScanMarker(a) != null
   );
 
   // If the payload has no licensed fields at all, we cannot safely narrow —
@@ -27,8 +39,8 @@ function filterToLicensedAssets(assets) {
   return assets.filter((asset) => {
     if (asset.is_licensed === true || asset.licensed === true) return true;
     if (asset.is_licensed === false || asset.licensed === false) return false;
-    // Presence of a licensed scan timestamp is Tenable's usual licensed signal
-    if (asset.last_licensed_scan_time || asset['last_licensed_scan_time']) return true;
+    // Presence of a licensed scan date/time is Tenable's usual licensed signal
+    if (getLicensedScanMarker(asset)) return true;
     return false;
   });
 }
@@ -177,4 +189,5 @@ module.exports = {
   fetchLicensedAssetsForBamTag,
   calculateCesFromAssets,
   filterToLicensedAssets,
+  getLicensedScanMarker,
 };

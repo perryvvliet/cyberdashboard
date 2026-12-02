@@ -115,6 +115,14 @@ test('filterToLicensedAssets drops unlicensed when signals exist', () => {
   assert.deepStrictEqual(filtered.map((a) => a.id), [1, 3]);
 });
 
+test('filterToLicensedAssets accepts last_licensed_scan_date (Tenable workbench field)', () => {
+  const filtered = filterToLicensedAssets([
+    { id: 1, last_licensed_scan_date: '2026-02-01T00:00:00Z' },
+    { id: 2 },
+  ]);
+  assert.deepStrictEqual(filtered.map((a) => a.id), [1]);
+});
+
 test('filterToLicensedAssets returns empty when no licensed signals (avoid counting all)', () => {
   const filtered = filterToLicensedAssets([{ id: 1 }, { id: 2 }]);
   assert.deepStrictEqual(filtered, []);
