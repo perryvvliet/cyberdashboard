@@ -9,7 +9,8 @@
     "server": "node server/index.cjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:mapping": "node server/lib/businessContextMapping.test.cjs"
   },
   "dependencies": {
     "chart.js": "^4.4.1",

@@ -26,6 +26,16 @@ require('dotenv').config({ path: '.env.server' });
 const { generateCombinedPDF } = require('./services/pdfGenerator.cjs');
 const { updateIndustryBenchmarks } = require('./scripts/update-industry-benchmarks.cjs');
 const { sendWeeklyReport } = require('./services/emailService.cjs');
+const {
+  resolveLicensedAssetCount,
+  resolveTrend14Day,
+  buildBusinessContextItem,
+  indexCardsByBamTag,
+} = require('./lib/businessContextMapping.cjs');
+const {
+  fetchLicensedAssetsForBamTag,
+  calculateCesFromAssets,
+} = require('./lib/fetchLicensedAssetsForBamTag.cjs');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -2489,10 +2499,20 @@ app.get('/api/exposure/by-tag', async (req, res) => {
       return '#22c55e'; // Green - Low
     };
 
-    // Build business context items - try to match cards to BAM tags
+    // Build business context items for ALL BAM tags.
+    //
+    // Root cause of Licensed Assets showing 14-day CES trend magnitudes:
+    // Card-matched tags used card.tag_count / ambiguous tag "count" fields for
+    // licensedAssets (those values tracked the CES trend delta), while live
+    // ces_trend was computed then discarded in favor of stale bam-tag-trends.json.
+    // Workbench licensed-asset queries only ran for tags WITHOUT a card.
+    //
+    // Fix: for every BAM tag, always resolve licensedAssets via workbench
+    // (never tag_count / trend deltas), and resolve trend from live ces_trend
+    // when a card exists, else stored bam-tag-trends.json.
     let businessContext = [];
 
-    // First, identify BAM tags from the tags data
+    // Identify BAM tags from the tags data
     // Tags might be in format: { category_name: "BAM", value: "BT" } or { tag: "BAM:BT" }
     const bamTagMap = new Map(); // Map of tag value -> tag object
     
@@ -2501,330 +2521,94 @@ app.get('/api/exposure/by-tag', async (req, res) => {
       const value = tag.value || tag.name || '';
       const fullTag = tag.tag || '';
       
-      // Check if this is a BAM tag
       if (category === 'BAM') {
-        // Format as "BAM: VALUE"
         const tagName = `BAM: ${value}`;
         bamTagMap.set(tagName, tag);
       } else if (value.toUpperCase().startsWith('BAM:')) {
-        // Tag value already includes "BAM:"
         bamTagMap.set(value, tag);
       } else if (fullTag.toUpperCase().includes('BAM:')) {
-        // Full tag string contains BAM:
         bamTagMap.set(fullTag, tag);
       }
     });
     
     console.log(`Identified ${bamTagMap.size} BAM tags from tags API`);
 
-    // Try to match cards to BAM tags
-    // Strategy: Cards might be named after the division (e.g., "BT", "CORP") or match BAM tag values
-    cards.forEach(card => {
-      // Skip global cards
-      if (card.type === 'GLOBAL' || card.card_type === 'GLOBAL' || card.is_global_card) return;
-      
-      const cardName = (card.name || '').trim();
-      
-      // Check if this card corresponds to a BAM tag
-      // Cards might be named exactly as the division (e.g., "BT" for "BAM: BT")
-      // Or might contain the division name
-      let matchedBamTag = null;
-      for (const [bamTagName, tagObj] of bamTagMap.entries()) {
-        // Extract division name from "BAM: DIVISION" or "BAM: DIVISION"
-        const divisionName = bamTagName.replace(/^BAM:\s*/i, '').trim().toUpperCase();
-        const cardNameUpper = cardName.toUpperCase();
-        
-        // Match if:
-        // 1. Card name exactly matches division name (e.g., card="BT", tag="BAM: BT")
-        // 2. Card name contains division name
-        // 3. Card name matches tag value exactly
-        const tagValue = (tagObj.value || '').toUpperCase();
-        
-        if (cardNameUpper === divisionName || 
-            cardNameUpper === tagValue ||
-            cardNameUpper.includes(divisionName) ||
-            (card.tag_value && card.tag_value.toUpperCase() === divisionName)) {
-          matchedBamTag = { name: bamTagName, tagObj };
-          console.log(`Matched card "${cardName}" to BAM tag "${bamTagName}"`);
-          break;
-        }
-      }
-      
-      // If card doesn't match a BAM tag, skip it
-      if (!matchedBamTag) {
-        return;
-      }
-      
-      const cesTrend = card.ces_trend || [];
-      let trend14Day = 0;
-      let trendDirection = 'up';
-      if (cesTrend.length >= 2) {
-        const oldScore = cesTrend[0].ces_score;
-        const newScore = cesTrend[cesTrend.length - 1].ces_score;
-        trend14Day = Math.abs(newScore - oldScore);
-        trendDirection = newScore >= oldScore ? 'up' : 'down';
+    // Index non-global cards by BAM division for CES + live trend enrichment.
+    // Exact / longest-token match — avoids ST↔STC and TCS↔TCSFLEET collisions.
+    const cardByBamTag = indexCardsByBamTag(cards, bamTagMap);
+    for (const [bamTagName, card] of cardByBamTag.entries()) {
+      console.log(`Matched card "${card.name || ''}" to BAM tag "${bamTagName}"`);
+    }
+
+    console.log(`Querying licensed assets for ${bamTagMap.size} BAM tags (card-matched and unmatched)`);
+
+    for (const [bamTagName, tagObj] of bamTagMap.entries()) {
+      const card = cardByBamTag.get(bamTagName) || null;
+      const trendInfo = getBamTagTrend(bamTagName, bamTrendData);
+      let assets = [];
+      let workbenchCount = 0;
+      let assetSource = 'none';
+
+      try {
+        const result = await fetchLicensedAssetsForBamTag({
+          bamTagName,
+          tagObj,
+          tenableApiUrl: TENABLE_API_URL,
+          headers,
+          fetchImpl: fetch,
+        });
+        assets = result.assets || [];
+        workbenchCount = result.count || 0;
+        assetSource = result.source || 'workbench';
+      } catch (e) {
+        // Workbench and Exposure View are separate APIs — keep the row using
+        // card CES + stored licensedAssets when workbench throws.
+        assetSource = `workbench-error:${e.message}`;
+        console.log(`  -> ${bamTagName}: workbench error, falling back to card/stored: ${e.message}`);
       }
 
-      // Use the BAM tag name format
-      const tagName = matchedBamTag.name;
-      
-      // Get asset count from tag object if available
-      // Tag objects from /tags/values API might have asset_count or count fields
-      // Log tag object to see what fields are available
-      if (bamTagName === 'BAM: BT') {
-        console.log(`Tag object for ${bamTagName}:`, JSON.stringify(matchedBamTag.tagObj, null, 2));
-      }
-      
-      const assetCount = matchedBamTag.tagObj?.asset_count || 
-                        matchedBamTag.tagObj?.count || 
-                        matchedBamTag.tagObj?.assetCount ||
-                        card.tag_count || 
-                        0;
-      
-      // Get 14-day trend from stored data
-      const trendInfo = getBamTagTrend(tagName, bamTrendData);
-      
-      businessContext.push({
-        tag: tagName,
-        ces: card.ces_score?.score || 0,
-        cesColor: getCesColor(card.ces_score?.score || 0),
-        trend14Day: trendInfo.trend14Day,
-        trendDirection: trendInfo.trendDirection,
-        licensedAssets: assetCount,
+      // Licensed assets: workbench first; never card.tag_count / trend deltas
+      const licensedAssets = resolveLicensedAssetCount({
+        workbenchCount,
+        tagObj,
+        card,
+        trendInfo,
       });
-    });
-    
-    // For BAM tags that did NOT get a card match, query assets by tag and add entries (e.g. BAM:TCSFLEET)
-    const matchedTags = new Set(businessContext.map(b => b.tag));
-    const bamTagEntries = Array.from(bamTagMap.entries());
-    const tagsWithoutCard = bamTagEntries.filter(([name]) => !matchedTags.has(name));
-    if (tagsWithoutCard.length > 0) {
-      console.log(`Querying assets for ${tagsWithoutCard.length} BAM tags without a card: ${tagsWithoutCard.map(([n]) => n).join(', ')}`);
-    
-      // Process each BAM tag that doesn't have a card
-      for (const [bamTagName, tagObj] of tagsWithoutCard) {
-        const divisionValue = tagObj.value || bamTagName.replace(/^BAM:\s*/i, '').trim();
-        // Alternative filter values (portal may show "BAM:TCSFLEET" but API may store "TCS-FLEET" or vice versa)
-        const valueVariants = [divisionValue];
-        if (divisionValue === 'TCSFLEET') valueVariants.push('TCS-FLEET');
-        if (divisionValue === 'TCS-FLEET') valueVariants.push('TCSFLEET');
-        const bamTagNoSpace = bamTagName.replace(/\s+/, ''); // "BAM:TCSFLEET"
-        
-        try {
-          // Query assets filtered by BAM tag AND licensed status
-          // Filter format: tag.BAM = divisionValue AND is_licensed = true
-          const assetsUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
-          assetsUrl.searchParams.set('filter.0.filter', 'tag.BAM');
-          assetsUrl.searchParams.set('filter.0.quality', 'eq');
-          assetsUrl.searchParams.set('filter.0.value', divisionValue);
-          assetsUrl.searchParams.set('filter.1.filter', 'is_licensed');
-          assetsUrl.searchParams.set('filter.1.quality', 'eq');
-          assetsUrl.searchParams.set('filter.1.value', 'true');
-          assetsUrl.searchParams.set('all_fields', 'full');
-          
-          console.log(`Fetching assets for BAM tag: ${bamTagName} (filter: tag.BAM=${divisionValue})`);
-          
-          let assetsResponse = await fetch(assetsUrl.toString(), {
-            headers,
-        
-          });
-          
-          // If 500, try alternative tag values (e.g. TCS-FLEET for TCSFLEET) then try without is_licensed, then fallback to filter in code
-          if (!assetsResponse.ok && assetsResponse.status === 500) {
-            for (const altValue of valueVariants) {
-              if (altValue === divisionValue) continue;
-              console.log(`  -> Trying alternative filter value: tag.BAM=${altValue}`);
-              const altUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
-              altUrl.searchParams.set('filter.0.filter', 'tag.BAM');
-              altUrl.searchParams.set('filter.0.quality', 'eq');
-              altUrl.searchParams.set('filter.0.value', altValue);
-              altUrl.searchParams.set('filter.1.filter', 'is_licensed');
-              altUrl.searchParams.set('filter.1.quality', 'eq');
-              altUrl.searchParams.set('filter.1.value', 'true');
-              altUrl.searchParams.set('all_fields', 'full');
-              assetsResponse = await fetch(altUrl.toString(), { headers });
-              if (assetsResponse.ok) break;
-            }
-          }
-          
-          if (!assetsResponse.ok && assetsResponse.status === 500) {
-            console.log(`  -> API error 500 for ${bamTagName}, trying without is_licensed...`);
-            const retry1Url = new URL(`${TENABLE_API_URL}/workbenches/assets`);
-            retry1Url.searchParams.set('filter.0.filter', 'tag.BAM');
-            retry1Url.searchParams.set('filter.0.quality', 'eq');
-            retry1Url.searchParams.set('filter.0.value', divisionValue);
-            retry1Url.searchParams.set('all_fields', 'full');
-            assetsResponse = await fetch(retry1Url.toString(), { headers });
-            for (const altValue of valueVariants) {
-              if (assetsResponse.ok) break;
-              if (altValue === divisionValue) continue;
-              const altUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
-              altUrl.searchParams.set('filter.0.filter', 'tag.BAM');
-              altUrl.searchParams.set('filter.0.quality', 'eq');
-              altUrl.searchParams.set('filter.0.value', altValue);
-              altUrl.searchParams.set('all_fields', 'full');
-              assetsResponse = await fetch(altUrl.toString(), { headers });
-            }
-          }
-          
-          if (!assetsResponse.ok && assetsResponse.status === 500) {
-            console.log(`  -> Still error 500, trying fallback: fetching all licensed assets and filtering in code...`);
-            const allAssetsUrl = new URL(`${TENABLE_API_URL}/workbenches/assets`);
-            allAssetsUrl.searchParams.set('filter.0.filter', 'is_licensed');
-            allAssetsUrl.searchParams.set('filter.0.quality', 'eq');
-            allAssetsUrl.searchParams.set('filter.0.value', 'true');
-            allAssetsUrl.searchParams.set('all_fields', 'full');
-            const allAssetsResponse = await fetch(allAssetsUrl.toString(), {
-              headers,
-          
-            });
-            
-            if (allAssetsResponse.ok) {
-              const allAssetsData = await allAssetsResponse.json();
-              const allLicensedAssets = allAssetsData.assets || [];
-              const acceptedValues = new Set([divisionValue, bamTagName, bamTagNoSpace, ...valueVariants]);
-              const matchingAssets = allLicensedAssets.filter(asset => {
-                if (Array.isArray(asset.tags)) {
-                  return asset.tags.some(tag => {
-                    if (tag.category !== 'BAM' && tag.key !== 'BAM') return false;
-                    const v = (tag.value || '').trim();
-                    return acceptedValues.has(v) || v.replace(/\s+/, '') === bamTagNoSpace;
-                  });
-                }
-                if (asset.tags && typeof asset.tags === 'object') {
-                  const bamVal = asset.tags.BAM;
-                  return bamVal != null && (acceptedValues.has(bamVal) || String(bamVal).replace(/\s+/, '') === bamTagNoSpace.replace(/\s+/, ''));
-                }
-                return false;
-              });
-              console.log(`  -> Fallback: filtered ${matchingAssets.length} assets for ${bamTagName} from ${allLicensedAssets.length} licensed assets`);
-              assetsResponse = { ok: true, json: async () => ({ assets: matchingAssets }) };
-            } else {
-              console.log(`  -> Fallback also failed for ${bamTagName}. Skipping.`);
-              continue;
-            }
-          }
-          
-          if (assetsResponse.ok) {
-            const assetsData = await assetsResponse.json();
-            const allAssets = assetsData.assets || [];
-            
-            // Check for pagination - Tenable API might paginate results
-            const pagination = assetsData.pagination || {};
-            if (pagination.total && pagination.total > allAssets.length) {
-              console.log(`  -> Warning: API returned ${allAssets.length} assets but pagination shows ${pagination.total} total. May need to fetch additional pages.`);
-            }
-            
-            // Log first asset structure for debugging (check for licensed field)
-            if (allAssets.length > 0 && bamTagName === 'BAM: BT') {
-              const sampleAsset = allAssets[0];
-              console.log('Sample asset structure (checking for licensed field):');
-              console.log('  All keys:', Object.keys(sampleAsset).join(', '));
-              console.log('  Fields containing "licensed":', Object.keys(sampleAsset).filter(k => k.toLowerCase().includes('licensed')).join(', '));
-              console.log('  is_licensed:', sampleAsset.is_licensed, sampleAsset['is_licensed']);
-              console.log('  licensed:', sampleAsset.licensed, sampleAsset['licensed']);
-              console.log('  last_licensed_scan_time:', sampleAsset.last_licensed_scan_time, sampleAsset['last_licensed_scan_time']);
-            }
-            
-            // Filter for licensed assets scanned in the last 90 days
-            // According to Tenable: CES = average of AES for licensed assets scanned in last 90 days
-            const now = new Date();
-            const ninetyDaysAgo = new Date(now);
-            ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-            
-            // All assets are already filtered by is_licensed=true in the API query
-            // So all returned assets are licensed - include them all
-            const licensedAssets = allAssets;
-            
-            if (licensedAssets.length > 0) {
-              // Calculate CES as average of AES scores for licensed assets
-              // AES field names to check (in order of preference):
-              // - aes.score (from CSV export)
-              // - aes_score
-              // - exposure_score
-              // - score (if it's the AES score)
-              let totalAES = 0;
-              let validAESCount = 0;
-              
-              // Count all licensed assets (for asset count)
-              const licensedAssetCount = licensedAssets.length;
-              
-              // Calculate CES from AES scores
-              // According to Tenable: CES = average of AES for ALL licensed assets (including those with AES=0)
-              // This means: sum of all AES scores / total number of licensed assets
-              licensedAssets.forEach(asset => {
-                // AES score field names (in order of preference):
-                // 1. exposure_score (from API with all_fields=full) - this is the official field name
-                // 2. aes.score (from CSV export format)
-                // 3. aes_score (alternative format)
-                // 4. aes.score nested object
-                const aes = asset.exposure_score || 
-                           asset['aes.score'] || 
-                           asset.aes_score || 
-                           asset['aes']?.score ||
-                           0;
-                
-                // Include all AES scores (including 0) in the sum
-                // According to Tenable: AES ranges from 0-1000
-                if (aes >= 0 && aes <= 1000) {
-                  totalAES += aes;
-                  validAESCount++;
-                }
-              });
-              
-              // CES = Sum of all AES scores / Total number of licensed assets (Tenable formula)
-              // This includes assets with AES=0 in the denominator
-              // Round to nearest integer, no cap needed (AES already 0-1000)
-              const cesScore = licensedAssets.length > 0 
-                ? Math.round(totalAES / licensedAssets.length)
-                : 0;
-              
-              // Log calculation details for debugging
-              if (bamTagName === 'BAM: BT' || bamTagName === 'BAM: TCS-FLEET') {
-                console.log(`  -> Calculation details for ${bamTagName}:`);
-                console.log(`     Total assets: ${allAssets.length}`);
-                console.log(`     Licensed (last 90 days): ${licensedAssets.length}`);
-                console.log(`     Valid AES scores: ${validAESCount}`);
-                console.log(`     Total AES: ${totalAES}`);
-                console.log(`     Average AES (CES): ${cesScore}`);
-              }
-              
-              // Get 14-day trend from stored data
-              const trendInfo = getBamTagTrend(bamTagName, bamTrendData);
-              
-              businessContext.push({
-                tag: bamTagName,
-                ces: cesScore,
-                cesColor: getCesColor(cesScore),
-                trend14Day: trendInfo.trend14Day,
-                trendDirection: trendInfo.trendDirection,
-                licensedAssets: licensedAssets.length, // Count all licensed assets, not just those with AES > 0
-              });
-              
-              console.log(`  -> ${bamTagName}: ${licensedAssets.length} licensed assets (${allAssets.length} total), CES=${cesScore}`);
-            } else {
-              // Workbench returned 0 assets (e.g. filter mismatch) - still show tag using stored/card data so row appears in table
-              const trendInfo = getBamTagTrend(bamTagName, bamTrendData);
-              const assetCount = tagObj?.asset_count ?? tagObj?.count ?? trendInfo.licensedAssets ?? 0;
-              const cesScore = trendInfo.currentCES ?? 0;
-              businessContext.push({
-                tag: bamTagName,
-                ces: cesScore,
-                cesColor: getCesColor(cesScore),
-                trend14Day: trendInfo.trend14Day,
-                trendDirection: trendInfo.trendDirection,
-                licensedAssets: assetCount,
-              });
-              console.log(`  -> ${bamTagName}: 0 from workbench, using stored data: ${assetCount} assets, CES=${cesScore}`);
-            }
-          } else {
-            const errorText = await assetsResponse.text();
-            console.log(`  -> ${bamTagName}: API error ${assetsResponse.status}: ${errorText.substring(0, 100)}`);
-          }
-        } catch (e) {
-          console.log(`  -> ${bamTagName}: Error: ${e.message}`);
-        }
+
+      // 14-day CES trend: live dated 14-day window first, else stored file
+      const { trend14Day, trendDirection } = resolveTrend14Day({
+        cesTrend: card?.ces_trend,
+        trendInfo,
+      });
+
+      // CES: prefer card score when present; else average AES from workbench assets;
+      // else stored currentCES
+      let cesScore = card?.ces_score?.score;
+      if (cesScore == null && assets.length > 0) {
+        cesScore = calculateCesFromAssets(assets);
       }
+      if (cesScore == null) {
+        cesScore = trendInfo.currentCES ?? 0;
+      }
+
+      if (!licensedAssets) {
+        console.log(`  -> ${bamTagName}: skipping (0 licensed assets; source=${assetSource})`);
+        continue;
+      }
+
+      businessContext.push(buildBusinessContextItem({
+        tag: bamTagName,
+        ces: cesScore,
+        cesColor: getCesColor(cesScore),
+        trend14Day,
+        trendDirection,
+        licensedAssets,
+      }));
+
+      console.log(
+        `  -> ${bamTagName}: licensedAssets=${licensedAssets} (source=${assetSource}` +
+        `${card ? ', card' : ', no-card'}), CES=${cesScore}, trend=${trendDirection}${trend14Day}`
+      );
     }
 
     // Filter out unwanted tags: "Missing BAM" and tags with 0 assets
@@ -2835,15 +2619,14 @@ app.get('/api/exposure/by-tag', async (req, res) => {
       return true;
     });
     
-    // Sort alphabetically by tag name (BAM: prefix first, then division name)
+    // Sort alphabetically by division name
     businessContext.sort((a, b) => {
-      // Extract division name after "BAM:" for comparison
       const aDiv = a.tag.replace(/^BAM:\s*/i, '').toUpperCase();
       const bDiv = b.tag.replace(/^BAM:\s*/i, '').toUpperCase();
       return aDiv.localeCompare(bDiv);
     });
     
-    console.log(`Returning ${businessContext.length} BAM tags:`, businessContext.map(b => b.tag).join(', '));
+    console.log(`Returning ${businessContext.length} BAM tags:`, businessContext.map(b => `${b.tag}[assets=${b.licensedAssets},trend=${b.trendDirection}${b.trend14Day}]`).join(', '));
 
     res.json({
       success: true,
