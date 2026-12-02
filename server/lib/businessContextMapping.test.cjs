@@ -160,8 +160,8 @@ test('matchCardToBamTag prefers exact longer division over shorter substring (ST
     ['BAM: ST', { value: 'ST' }],
     ['BAM: STC', { value: 'STC' }],
   ]);
-  assert.strictEqual(matchCardToBamTag({ name: 'STC' }, bamTagMap), 'BAM: STC');
-  assert.strictEqual(matchCardToBamTag({ name: 'ST' }, bamTagMap), 'BAM: ST');
+  assert.strictEqual(matchCardToBamTag({ name: 'STC' }, bamTagMap)?.tagName, 'BAM: STC');
+  assert.strictEqual(matchCardToBamTag({ name: 'ST' }, bamTagMap)?.tagName, 'BAM: ST');
 });
 
 test('matchCardToBamTag prefers TCSFLEET over TCS for longer card name', () => {
@@ -169,8 +169,8 @@ test('matchCardToBamTag prefers TCSFLEET over TCS for longer card name', () => {
     ['BAM: TCS', { value: 'TCS' }],
     ['BAM: TCSFLEET', { value: 'TCSFLEET' }],
   ]);
-  assert.strictEqual(matchCardToBamTag({ name: 'TCSFLEET' }, bamTagMap), 'BAM: TCSFLEET');
-  assert.strictEqual(matchCardToBamTag({ name: 'TCS' }, bamTagMap), 'BAM: TCS');
+  assert.strictEqual(matchCardToBamTag({ name: 'TCSFLEET' }, bamTagMap)?.tagName, 'BAM: TCSFLEET');
+  assert.strictEqual(matchCardToBamTag({ name: 'TCS' }, bamTagMap)?.tagName, 'BAM: TCS');
 });
 
 test('indexCardsByBamTag does not let longer card bind to shorter tag', () => {
@@ -188,6 +188,33 @@ test('indexCardsByBamTag does not let longer card bind to shorter tag', () => {
   assert.strictEqual(indexed.get('BAM: STC')?.name, 'STC');
   assert.strictEqual(indexed.get('BAM: TCS')?.name, 'TCS');
   assert.strictEqual(indexed.get('BAM: TCSFLEET')?.name, 'TCSFLEET');
+});
+
+test('indexCardsByBamTag keeps exact tag_value binding over weaker name-token card', () => {
+  const bamTagMap = new Map([['BAM: BT', { value: 'BT' }]]);
+  const indexed = indexCardsByBamTag(
+    [
+      { name: 'Other BT Widget', tag_value: 'BT' }, // exact tag_value → score 1000+
+      { name: 'BT Division Overview' }, // token match only → score 100+
+    ],
+    bamTagMap
+  );
+  assert.strictEqual(indexed.get('BAM: BT')?.tag_value, 'BT');
+  assert.strictEqual(indexed.get('BAM: BT')?.name, 'Other BT Widget');
+});
+
+test('computeTrendFromCesTrend cutoff uses YYYY-MM-DD keys (UTC-safe)', () => {
+  // now = 2026-03-01T05:00:00-08:00 (US Pacific) → UTC date still 2026-03-01
+  // Local setHours(23:59) would have pushed cutoff into the next UTC day.
+  const now = new Date('2026-03-01T13:00:00.000Z'); // afternoon UTC
+  const result = computeTrendFromCesTrend(
+    [
+      { date: '2026-02-15', ces_score: 300 }, // exactly 14 days before 2026-03-01
+      { date: '2026-03-01', ces_score: 190 },
+    ],
+    now
+  );
+  assert.deepStrictEqual(result, { trend14Day: 110, trendDirection: 'down' });
 });
 
 console.log(process.exitCode ? 'FAILED' : 'All mapping tests passed');

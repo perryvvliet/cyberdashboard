@@ -12,22 +12,37 @@
 const TREND_WINDOW_DAYS = 14;
 
 /**
- * Parse a ces_trend point's date into a Date, or null if unknown.
+ * Normalize a date-like value to YYYY-MM-DD (UTC), matching getTrendLast14Days.
+ * Avoids local setHours cutoffs shifting the 14-day window vs Tenable UTC dates.
+ * @param {string|Date|number} raw
+ * @returns {string|null}
+ */
+function toDateKey(raw) {
+  if (raw == null || raw === '') return null;
+  if (typeof raw === 'string') {
+    const m = raw.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    if (m) return m[1];
+  }
+  const d = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().split('T')[0];
+}
+
+/**
+ * Parse a ces_trend point's calendar date key (YYYY-MM-DD), or null if unknown.
  * @param {object} point
- * @returns {Date|null}
+ * @returns {string|null}
  */
 function parseTrendPointDate(point) {
   if (!point || typeof point !== 'object') return null;
   const raw =
-    point.date ||
     point.dateKey ||
+    point.date ||
     point.timestamp ||
     point.time ||
     point.recorded_at ||
     point.created_at;
-  if (!raw) return null;
-  const d = new Date(raw);
-  return Number.isNaN(d.getTime()) ? null : d;
+  return toDateKey(raw);
 }
 
 /**
@@ -46,6 +61,9 @@ function readTrendPointScore(point) {
  * latest = most recent). Falls back to first/last only when dates are absent
  * and the series has exactly 2 points (legacy short series).
  *
+ * Date comparisons use YYYY-MM-DD keys (same approach as getTrendLast14Days)
+ * so UTC Tenable timestamps are not shifted by local setHours cutoffs.
+ *
  * @param {Array<object>} cesTrend
  * @param {Date} [now]
  * @returns {{ trend14Day: number, trendDirection: 'up'|'down' } | null}
@@ -54,33 +72,37 @@ function computeTrendFromCesTrend(cesTrend, now = new Date()) {
   if (!Array.isArray(cesTrend) || cesTrend.length < 2) return null;
 
   const dated = cesTrend
-    .map((point) => ({ point, date: parseTrendPointDate(point), score: readTrendPointScore(point) }))
-    .filter((p) => p.date && p.score != null)
-    .sort((a, b) => a.date - b.date);
+    .map((point) => ({
+      point,
+      dateKey: parseTrendPointDate(point),
+      score: readTrendPointScore(point),
+    }))
+    .filter((p) => p.dateKey && p.score != null)
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
 
   if (dated.length >= 2) {
     const latest = dated[dated.length - 1];
     const cutoff = new Date(now);
-    cutoff.setDate(cutoff.getDate() - TREND_WINDOW_DAYS);
-    cutoff.setHours(23, 59, 59, 999);
+    cutoff.setUTCDate(cutoff.getUTCDate() - TREND_WINDOW_DAYS);
+    const cutoffKey = cutoff.toISOString().split('T')[0];
 
     // Frozen/stale series: newest point already older than the 14-day window →
     // baseline would equal latest and report a spurious ↑0. Fall back to stored.
-    if (latest.date <= cutoff) {
+    if (latest.dateKey <= cutoffKey) {
       return null;
     }
 
-    const atOrBefore = dated.filter((p) => p.date <= cutoff);
+    const atOrBefore = dated.filter((p) => p.dateKey <= cutoffKey);
     const baseline = atOrBefore.length > 0 ? atOrBefore[atOrBefore.length - 1] : dated[0];
 
     // If the entire series is newer than 14 days, prefer stored trend over a
     // shorter-window first→last delta (card lists often default to ~30 days).
-    if (atOrBefore.length === 0 && dated[0].date > cutoff) {
+    if (atOrBefore.length === 0 && dated[0].dateKey > cutoffKey) {
       return null;
     }
 
     // Same-point baseline/latest (no span across the window) → not a real 14-day delta
-    if (baseline === latest || baseline.date.getTime() === latest.date.getTime()) {
+    if (baseline === latest || baseline.dateKey === latest.dateKey) {
       return null;
     }
 
@@ -200,6 +222,34 @@ function buildBusinessContextItem({
 }
 
 /**
+ * Score how well a card matches a BAM tag. Higher is better.
+ * Exact name / tag_value equality → 1000+len; whole-token containment → 100+len.
+ */
+function scoreCardAgainstBamTag(card, bamTagName, tagObj) {
+  if (!card || !bamTagName) return 0;
+  const cardNameUpper = String(card.name || '').trim().toUpperCase();
+  const cardTagValue = String(card.tag_value || '').trim().toUpperCase();
+  const divisionName = String(bamTagName).replace(/^BAM:\s*/i, '').trim().toUpperCase();
+  const tagValue = String(tagObj?.value || '').trim().toUpperCase();
+  if (!divisionName && !tagValue) return 0;
+
+  if (cardNameUpper && (cardNameUpper === divisionName || cardNameUpper === tagValue)) {
+    return 1000 + divisionName.length;
+  }
+  if (cardTagValue && (cardTagValue === divisionName || cardTagValue === tagValue)) {
+    return 1000 + divisionName.length;
+  }
+  if (cardNameUpper && divisionName) {
+    // Whole-token containment only (avoid ST matching inside STC via bare includes).
+    const tokens = cardNameUpper.split(/[^A-Z0-9]+/).filter(Boolean);
+    if (tokens.includes(divisionName)) {
+      return 100 + divisionName.length;
+    }
+  }
+  return 0;
+}
+
+/**
  * Match an exposure card to the best BAM tag.
  * Prefers exact name/value equality, then the longest division token that is a
  * whole-token match — so "STC" binds to BAM: STC (not BAM: ST) and "TCSFLEET"
@@ -207,50 +257,28 @@ function buildBusinessContextItem({
  *
  * @param {object} card
  * @param {Map<string, object>|Iterable<[string, object]>} bamTagEntries
- * @returns {string|null} matched BAM tag name, or null
+ * @returns {{ tagName: string, score: number }|null}
  */
 function matchCardToBamTag(card, bamTagEntries) {
   if (!card) return null;
-  const cardNameUpper = String(card.name || '').trim().toUpperCase();
-  const cardTagValue = String(card.tag_value || '').trim().toUpperCase();
   const entries = bamTagEntries instanceof Map ? [...bamTagEntries.entries()] : [...bamTagEntries];
 
   let best = null; // { tagName, score }
 
   for (const [bamTagName, tagObj] of entries) {
-    const divisionName = String(bamTagName).replace(/^BAM:\s*/i, '').trim().toUpperCase();
-    const tagValue = String(tagObj?.value || '').trim().toUpperCase();
-    if (!divisionName && !tagValue) continue;
-
-    let score = 0;
-
-    // Exact equality on card name or tag value / card.tag_value
-    if (cardNameUpper && (cardNameUpper === divisionName || cardNameUpper === tagValue)) {
-      score = 1000 + divisionName.length;
-    } else if (cardTagValue && (cardTagValue === divisionName || cardTagValue === tagValue)) {
-      score = 1000 + divisionName.length;
-    } else if (cardNameUpper && divisionName) {
-      // Whole-token containment only (avoid ST matching inside STC via bare includes).
-      // Match when card name equals division, or card tokens include the full division
-      // as its own token (split on non-alphanumeric).
-      const tokens = cardNameUpper.split(/[^A-Z0-9]+/).filter(Boolean);
-      if (tokens.includes(divisionName)) {
-        score = 100 + divisionName.length;
-      }
-    }
-
+    const score = scoreCardAgainstBamTag(card, bamTagName, tagObj);
     if (score > 0 && (!best || score > best.score)) {
       best = { tagName: bamTagName, score };
     }
   }
 
-  return best ? best.tagName : null;
+  return best;
 }
 
 /**
  * Build card → BAM tag index with collision-safe matching.
  * Each card binds to at most one tag; if two cards claim the same tag, keep the
- * higher-scoring (exact/longer) match.
+ * higher-scoring (exact/longer) match — including exact card.tag_value hits.
  *
  * @param {object[]} cards
  * @param {Map<string, object>} bamTagMap
@@ -263,21 +291,13 @@ function indexCardsByBamTag(cards, bamTagMap) {
   for (const card of cards || []) {
     if (card.type === 'GLOBAL' || card.card_type === 'GLOBAL' || card.is_global_card) continue;
 
-    const matchedTag = matchCardToBamTag(card, bamTagMap);
-    if (!matchedTag) continue;
+    const match = matchCardToBamTag(card, bamTagMap);
+    if (!match) continue;
 
-    const divisionName = matchedTag.replace(/^BAM:\s*/i, '').trim().toUpperCase();
-    const cardNameUpper = String(card.name || '').trim().toUpperCase();
-    const score =
-      cardNameUpper === divisionName ||
-      cardNameUpper === String(bamTagMap.get(matchedTag)?.value || '').trim().toUpperCase()
-        ? 1000 + divisionName.length
-        : 100 + divisionName.length;
-
-    const prevScore = scoreByTag.get(matchedTag) || 0;
-    if (!cardByBamTag.has(matchedTag) || score > prevScore) {
-      cardByBamTag.set(matchedTag, card);
-      scoreByTag.set(matchedTag, score);
+    const prevScore = scoreByTag.get(match.tagName) || 0;
+    if (!cardByBamTag.has(match.tagName) || match.score > prevScore) {
+      cardByBamTag.set(match.tagName, card);
+      scoreByTag.set(match.tagName, match.score);
     }
   }
 
@@ -291,6 +311,8 @@ module.exports = {
   resolveTrend14Day,
   buildBusinessContextItem,
   parseTrendPointDate,
+  toDateKey,
   matchCardToBamTag,
+  scoreCardAgainstBamTag,
   indexCardsByBamTag,
 };
