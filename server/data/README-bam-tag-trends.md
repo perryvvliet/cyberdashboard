@@ -27,16 +27,24 @@ This file contains the 14-day CES trend values for each BAM tag, extracted from 
 
 When you have a new screenshot from Tenable showing updated trends:
 
+**Column order warning (common mix-up):** Tenable UI columns are
+`Tags | CES | Licensed Assets | 14 DAY CES TREND`.
+Do **not** map by position into older dashboard layouts that showed Trend before
+Licensed Assets — that swap put trend magnitudes into `licensedAssets`.
+
 1. Open `server/data/bam-tag-trends.json`
-2. For each BAM tag, update:
+2. For each BAM tag, update by **column name** (not position):
    - `trend14Day`: The numeric value shown in the "14 DAY CES TREND" column
    - `trendDirection`: Either "up" (↑) or "down" (↓) based on the arrow
    - `currentCES`: Current CES score (for reference)
-   - `licensedAssets`: Number of licensed assets (for reference)
+   - `licensedAssets`: Number from the "Licensed Assets" column (for reference / fallback only)
 3. Update the `lastUpdated` timestamp
 4. Save the file
 5. Restart the server or it will auto-reload
 6. Run the cache update: `POST http://localhost:3001/api/admin/update-cached-data`
+
+Live `/api/exposure/by-tag` now prefers workbench licensed-asset counts and live
+`ces_trend` deltas; stored `licensedAssets` / `trend14Day` are fallbacks only.
 
 ### Example Update for Jan 26, 2026
 

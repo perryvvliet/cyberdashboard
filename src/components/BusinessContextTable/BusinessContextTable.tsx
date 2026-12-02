@@ -12,10 +12,11 @@ export default function BusinessContextTable({ items, title: _title }: BusinessC
       <table className="business-context-table">
         <thead>
           <tr>
+            {/* Column order matches Tenable: Tags | CES | Licensed Assets | 14 DAY CES TREND */}
             <th className="bct-th">Tags</th>
             <th className="bct-th">CES</th>
-            <th className="bct-th">14 DAY CES TREND</th>
             <th className="bct-th">Licensed Assets</th>
+            <th className="bct-th">14 DAY CES TREND</th>
           </tr>
         </thead>
         <tbody>
@@ -32,6 +33,7 @@ export default function BusinessContextTable({ items, title: _title }: BusinessC
                   {item.ces}
                 </span>
               </td>
+              <td className="bct-td bct-assets">{item.licensedAssets.toLocaleString()}</td>
               <td className="bct-td">
                 <span className={`bct-trend trend-${item.trendDirection}`}>
                   <span className="trend-arrow">
@@ -40,7 +42,6 @@ export default function BusinessContextTable({ items, title: _title }: BusinessC
                   {item.trend14Day}
                 </span>
               </td>
-              <td className="bct-td bct-assets">{item.licensedAssets.toLocaleString()}</td>
             </tr>
           ))}
         </tbody>
