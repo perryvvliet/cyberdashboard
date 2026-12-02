@@ -9,6 +9,7 @@ const {
   resolveTrend14Day,
   buildBusinessContextItem,
 } = require('./businessContextMapping.cjs');
+const { filterToLicensedAssets } = require('./fetchLicensedAssetsForBamTag.cjs');
 
 function test(name, fn) {
   try {
@@ -21,19 +22,38 @@ function test(name, fn) {
   }
 }
 
-test('computeTrendFromCesTrend returns abs delta and direction', () => {
+test('computeTrendFromCesTrend uses 14-day dated baseline, not full series', () => {
+  const now = new Date('2026-03-01T12:00:00Z');
+  const result = computeTrendFromCesTrend(
+    [
+      { date: '2026-01-15', ces_score: 500 }, // ~45 days ago — outside window
+      { date: '2026-02-15', ces_score: 300 }, // 14 days ago baseline
+      { date: '2026-03-01', ces_score: 190 }, // latest
+    ],
+    now
+  );
+  // Must be |190-300|=110, NOT |190-500|=310 from full series
+  assert.deepStrictEqual(result, { trend14Day: 110, trendDirection: 'down' });
+});
+
+test('computeTrendFromCesTrend returns null for undated long series (prefer stored)', () => {
   const result = computeTrendFromCesTrend([
+    { ces_score: 100 },
+    { ces_score: 200 },
     { ces_score: 300 },
-    { ces_score: 190 },
   ]);
+  assert.strictEqual(result, null);
+});
+
+test('computeTrendFromCesTrend allows undated 2-point series', () => {
+  const result = computeTrendFromCesTrend([{ ces_score: 300 }, { ces_score: 190 }]);
   assert.deepStrictEqual(result, { trend14Day: 110, trendDirection: 'down' });
 });
 
 test('resolveLicensedAssetCount prefers workbench count over card.tag_count', () => {
-  // Regression: card.tag_count previously leaked CES trend magnitudes into Licensed Assets
   const count = resolveLicensedAssetCount({
     workbenchCount: 201,
-    card: { tag_count: 110 }, // 110 == live trend, must be ignored
+    card: { tag_count: 110 },
     tagObj: { count: 63 },
     trendInfo: { licensedAssets: 201, trend14Day: 27 },
   });
@@ -47,16 +67,28 @@ test('resolveLicensedAssetCount ignores ambiguous tag_count / count fields', () 
     tagObj: { count: 110 },
     trendInfo: { licensedAssets: 431 },
   });
-  // Falls back to stored licensedAssets — never the trend-like tag_count
   assert.strictEqual(count, 431);
 });
 
-test('resolveTrend14Day prefers live ces_trend over stored file', () => {
+test('resolveTrend14Day prefers live 14-day window over stored file', () => {
+  const now = new Date('2026-03-01T12:00:00Z');
   const result = resolveTrend14Day({
-    cesTrend: [{ ces_score: 100 }, { ces_score: 356 }],
+    cesTrend: [
+      { date: '2026-02-15', ces_score: 100 },
+      { date: '2026-03-01', ces_score: 356 },
+    ],
     trendInfo: { trend14Day: 430, trendDirection: 'down' },
+    now,
   });
   assert.deepStrictEqual(result, { trend14Day: 256, trendDirection: 'up' });
+});
+
+test('resolveTrend14Day falls back to stored when undated long series', () => {
+  const result = resolveTrend14Day({
+    cesTrend: [{ ces_score: 1 }, { ces_score: 2 }, { ces_score: 3 }],
+    trendInfo: { trend14Day: 27, trendDirection: 'down' },
+  });
+  assert.deepStrictEqual(result, { trend14Day: 27, trendDirection: 'down' });
 });
 
 test('buildBusinessContextItem keeps trend and assets in separate fields', () => {
@@ -73,22 +105,19 @@ test('buildBusinessContextItem keeps trend and assets in separate fields', () =>
   assert.notStrictEqual(item.licensedAssets, item.trend14Day);
 });
 
-test('simulated pre-fix swap would fail this invariant', () => {
-  // Document the user-reported bug shape so we never reintroduce it silently
-  const buggy = {
-    trend14Day: 430, // stale stored trend
-    licensedAssets: 256, // wrongly filled with live trend magnitude
-  };
-  const fixed = buildBusinessContextItem({
-    tag: 'BAM: TCSFLEET',
-    ces: 165,
-    cesColor: '#22c55e',
-    trend14Day: 256,
-    trendDirection: 'up',
-    licensedAssets: 431,
-  });
-  assert.notStrictEqual(fixed.licensedAssets, buggy.licensedAssets);
-  assert.strictEqual(fixed.licensedAssets, 431);
+test('filterToLicensedAssets drops unlicensed when signals exist', () => {
+  const filtered = filterToLicensedAssets([
+    { id: 1, is_licensed: true },
+    { id: 2, is_licensed: false },
+    { id: 3, last_licensed_scan_time: '2026-02-01' },
+  ]);
+  assert.strictEqual(filtered.length, 2);
+  assert.deepStrictEqual(filtered.map((a) => a.id), [1, 3]);
+});
+
+test('filterToLicensedAssets returns empty when no licensed signals (avoid counting all)', () => {
+  const filtered = filterToLicensedAssets([{ id: 1 }, { id: 2 }]);
+  assert.deepStrictEqual(filtered, []);
 });
 
 console.log(process.exitCode ? 'FAILED' : 'All mapping tests passed');

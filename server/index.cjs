@@ -2557,63 +2557,72 @@ app.get('/api/exposure/by-tag', async (req, res) => {
     console.log(`Querying licensed assets for ${bamTagMap.size} BAM tags (card-matched and unmatched)`);
 
     for (const [bamTagName, tagObj] of bamTagMap.entries()) {
-      try {
-        const card = cardByBamTag.get(bamTagName) || null;
-        const trendInfo = getBamTagTrend(bamTagName, bamTrendData);
+      const card = cardByBamTag.get(bamTagName) || null;
+      const trendInfo = getBamTagTrend(bamTagName, bamTrendData);
+      let assets = [];
+      let workbenchCount = 0;
+      let assetSource = 'none';
 
-        const { assets, count: workbenchCount, source: assetSource } = await fetchLicensedAssetsForBamTag({
+      try {
+        const result = await fetchLicensedAssetsForBamTag({
           bamTagName,
           tagObj,
           tenableApiUrl: TENABLE_API_URL,
           headers,
           fetchImpl: fetch,
         });
-
-        // Licensed assets: workbench first; never card.tag_count / trend deltas
-        const licensedAssets = resolveLicensedAssetCount({
-          workbenchCount,
-          tagObj,
-          card,
-          trendInfo,
-        });
-
-        // 14-day CES trend: live card series first, else stored file
-        const { trend14Day, trendDirection } = resolveTrend14Day({
-          cesTrend: card?.ces_trend,
-          trendInfo,
-        });
-
-        // CES: prefer card score when present; else average AES from workbench assets;
-        // else stored currentCES
-        let cesScore = card?.ces_score?.score;
-        if (cesScore == null && assets.length > 0) {
-          cesScore = calculateCesFromAssets(assets);
-        }
-        if (cesScore == null) {
-          cesScore = trendInfo.currentCES ?? 0;
-        }
-
-        if (!licensedAssets) {
-          console.log(`  -> ${bamTagName}: skipping (0 licensed assets; source=${assetSource})`);
-          continue;
-        }
-
-        businessContext.push(buildBusinessContextItem({
-          tag: bamTagName,
-          ces: cesScore,
-          cesColor: getCesColor(cesScore),
-          trend14Day,
-          trendDirection,
-          licensedAssets,
-        }));
-
-        console.log(
-          `  -> ${bamTagName}: licensedAssets=${licensedAssets} (source=${assetSource}` +
-          `${card ? ', card' : ', no-card'}), CES=${cesScore}, trend=${trendDirection}${trend14Day}`
-        );
+        assets = result.assets || [];
+        workbenchCount = result.count || 0;
+        assetSource = result.source || 'workbench';
       } catch (e) {
-        console.log(`  -> ${bamTagName}: Error: ${e.message}`);
+        // Workbench and Exposure View are separate APIs — keep the row using
+        // card CES + stored licensedAssets when workbench throws.
+        assetSource = `workbench-error:${e.message}`;
+        console.log(`  -> ${bamTagName}: workbench error, falling back to card/stored: ${e.message}`);
       }
+
+      // Licensed assets: workbench first; never card.tag_count / trend deltas
+      const licensedAssets = resolveLicensedAssetCount({
+        workbenchCount,
+        tagObj,
+        card,
+        trendInfo,
+      });
+
+      // 14-day CES trend: live dated 14-day window first, else stored file
+      const { trend14Day, trendDirection } = resolveTrend14Day({
+        cesTrend: card?.ces_trend,
+        trendInfo,
+      });
+
+      // CES: prefer card score when present; else average AES from workbench assets;
+      // else stored currentCES
+      let cesScore = card?.ces_score?.score;
+      if (cesScore == null && assets.length > 0) {
+        cesScore = calculateCesFromAssets(assets);
+      }
+      if (cesScore == null) {
+        cesScore = trendInfo.currentCES ?? 0;
+      }
+
+      if (!licensedAssets) {
+        console.log(`  -> ${bamTagName}: skipping (0 licensed assets; source=${assetSource})`);
+        continue;
+      }
+
+      businessContext.push(buildBusinessContextItem({
+        tag: bamTagName,
+        ces: cesScore,
+        cesColor: getCesColor(cesScore),
+        trend14Day,
+        trendDirection,
+        licensedAssets,
+      }));
+
+      console.log(
+        `  -> ${bamTagName}: licensedAssets=${licensedAssets} (source=${assetSource}` +
+        `${card ? ', card' : ', no-card'}), CES=${cesScore}, trend=${trendDirection}${trend14Day}`
+      );
     }
 
     // Filter out unwanted tags: "Missing BAM" and tags with 0 assets

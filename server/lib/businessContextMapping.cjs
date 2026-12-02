@@ -9,25 +9,91 @@
  *   - licensedAssets               → licensed asset counts (NOT trend deltas)
  */
 
+const TREND_WINDOW_DAYS = 14;
+
+/**
+ * Parse a ces_trend point's date into a Date, or null if unknown.
+ * @param {object} point
+ * @returns {Date|null}
+ */
+function parseTrendPointDate(point) {
+  if (!point || typeof point !== 'object') return null;
+  const raw =
+    point.date ||
+    point.dateKey ||
+    point.timestamp ||
+    point.time ||
+    point.recorded_at ||
+    point.created_at;
+  if (!raw) return null;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Read CES score from a trend point.
+ * @param {object} point
+ * @returns {number|null}
+ */
+function readTrendPointScore(point) {
+  const score = Number(point?.ces_score ?? point?.score);
+  return Number.isFinite(score) ? score : null;
+}
+
 /**
  * Compute 14-day CES trend from an exposure card's ces_trend series.
- * @param {Array<{ces_score?: number, score?: number}>} cesTrend
+ * Uses dated points when available (baseline = score at/before 14 days ago,
+ * latest = most recent). Falls back to first/last only when dates are absent
+ * and the series has exactly 2 points (legacy short series).
+ *
+ * @param {Array<object>} cesTrend
+ * @param {Date} [now]
  * @returns {{ trend14Day: number, trendDirection: 'up'|'down' } | null}
  */
-function computeTrendFromCesTrend(cesTrend) {
+function computeTrendFromCesTrend(cesTrend, now = new Date()) {
   if (!Array.isArray(cesTrend) || cesTrend.length < 2) return null;
 
-  const oldScore = Number(cesTrend[0]?.ces_score ?? cesTrend[0]?.score);
-  const newScore = Number(
-    cesTrend[cesTrend.length - 1]?.ces_score ?? cesTrend[cesTrend.length - 1]?.score
-  );
+  const dated = cesTrend
+    .map((point) => ({ point, date: parseTrendPointDate(point), score: readTrendPointScore(point) }))
+    .filter((p) => p.date && p.score != null)
+    .sort((a, b) => a.date - b.date);
 
-  if (!Number.isFinite(oldScore) || !Number.isFinite(newScore)) return null;
+  if (dated.length >= 2) {
+    const latest = dated[dated.length - 1];
+    const cutoff = new Date(now);
+    cutoff.setDate(cutoff.getDate() - TREND_WINDOW_DAYS);
+    cutoff.setHours(23, 59, 59, 999);
 
-  return {
-    trend14Day: Math.abs(newScore - oldScore),
-    trendDirection: newScore >= oldScore ? 'up' : 'down',
-  };
+    const atOrBefore = dated.filter((p) => p.date <= cutoff);
+    const baseline = atOrBefore.length > 0 ? atOrBefore[atOrBefore.length - 1] : dated[0];
+
+    // If the entire series is newer than 14 days, prefer stored trend over a
+    // shorter-window first→last delta (card lists often default to ~30 days).
+    if (atOrBefore.length === 0 && dated[0].date > cutoff) {
+      return null;
+    }
+
+    const oldScore = baseline.score;
+    const newScore = latest.score;
+    return {
+      trend14Day: Math.abs(newScore - oldScore),
+      trendDirection: newScore >= oldScore ? 'up' : 'down',
+    };
+  }
+
+  // Undated series: only trust first→last when there are exactly two points
+  // (legacy short window). Longer undated series are ambiguous vs 14 days.
+  if (cesTrend.length === 2) {
+    const oldScore = readTrendPointScore(cesTrend[0]);
+    const newScore = readTrendPointScore(cesTrend[1]);
+    if (oldScore == null || newScore == null) return null;
+    return {
+      trend14Day: Math.abs(newScore - oldScore),
+      trendDirection: newScore >= oldScore ? 'up' : 'down',
+    };
+  }
+
+  return null;
 }
 
 /**
@@ -79,14 +145,16 @@ function resolveLicensedAssetCount(sources = {}) {
 }
 
 /**
- * Resolve 14-day CES trend: prefer live card series, else stored bam-tag-trends.
+ * Resolve 14-day CES trend: prefer live card series (dated 14-day window),
+ * else stored bam-tag-trends.
  * @param {object} options
  * @param {Array|null|undefined} options.cesTrend
  * @param {object|null|undefined} options.trendInfo
+ * @param {Date} [options.now]
  * @returns {{ trend14Day: number, trendDirection: 'up'|'down' }}
  */
-function resolveTrend14Day({ cesTrend, trendInfo } = {}) {
-  const live = computeTrendFromCesTrend(cesTrend);
+function resolveTrend14Day({ cesTrend, trendInfo, now } = {}) {
+  const live = computeTrendFromCesTrend(cesTrend, now);
   if (live) return live;
 
   return {
@@ -121,8 +189,10 @@ function buildBusinessContextItem({
 }
 
 module.exports = {
+  TREND_WINDOW_DAYS,
   computeTrendFromCesTrend,
   resolveLicensedAssetCount,
   resolveTrend14Day,
   buildBusinessContextItem,
+  parseTrendPointDate,
 };

@@ -4,6 +4,36 @@
  */
 
 /**
+ * Keep only assets that look licensed when the API retry dropped is_licensed.
+ * @param {object[]} assets
+ * @returns {object[]}
+ */
+function filterToLicensedAssets(assets) {
+  if (!Array.isArray(assets) || assets.length === 0) return [];
+
+  const hasLicensedSignal = assets.some(
+    (a) =>
+      a.is_licensed != null ||
+      a.licensed != null ||
+      a.last_licensed_scan_time != null ||
+      a['last_licensed_scan_time'] != null
+  );
+
+  // If the payload has no licensed fields at all, we cannot safely narrow —
+  // return empty so callers fall back to stored licensedAssets rather than
+  // counting unlicensed assets as licensed.
+  if (!hasLicensedSignal) return [];
+
+  return assets.filter((asset) => {
+    if (asset.is_licensed === true || asset.licensed === true) return true;
+    if (asset.is_licensed === false || asset.licensed === false) return false;
+    // Presence of a licensed scan timestamp is Tenable's usual licensed signal
+    if (asset.last_licensed_scan_time || asset['last_licensed_scan_time']) return true;
+    return false;
+  });
+}
+
+/**
  * @param {object} options
  * @param {string} options.bamTagName  e.g. "BAM: BT" or "BAM: TCSFLEET"
  * @param {object} options.tagObj      tag object from /tags/values
@@ -41,21 +71,32 @@ async function fetchLicensedAssetsForBamTag({
   };
 
   let assetsResponse = await fetchFn(buildUrl(divisionValue, true).toString(), { headers });
+  let usedLicensedFilter = assetsResponse.ok;
 
   if (!assetsResponse.ok && assetsResponse.status === 500) {
     for (const altValue of valueVariants) {
       if (altValue === divisionValue) continue;
       assetsResponse = await fetchFn(buildUrl(altValue, true).toString(), { headers });
-      if (assetsResponse.ok) break;
+      if (assetsResponse.ok) {
+        usedLicensedFilter = true;
+        break;
+      }
     }
   }
 
+  // Retry without is_licensed only as a last resort before the all-licensed fallback.
+  // Results from this path MUST be filtered client-side — they include unlicensed assets.
+  let usedUnlicensedRetry = false;
   if (!assetsResponse.ok && assetsResponse.status === 500) {
     assetsResponse = await fetchFn(buildUrl(divisionValue, false).toString(), { headers });
     for (const altValue of valueVariants) {
       if (assetsResponse.ok) break;
       if (altValue === divisionValue) continue;
       assetsResponse = await fetchFn(buildUrl(altValue, false).toString(), { headers });
+    }
+    if (assetsResponse.ok) {
+      usedLicensedFilter = false;
+      usedUnlicensedRetry = true;
     }
   }
 
@@ -100,7 +141,17 @@ async function fetchLicensedAssetsForBamTag({
   }
 
   const assetsData = await assetsResponse.json();
-  const assets = assetsData.assets || [];
+  let assets = assetsData.assets || [];
+
+  if (usedUnlicensedRetry || !usedLicensedFilter) {
+    assets = filterToLicensedAssets(assets);
+    return {
+      assets,
+      count: assets.length,
+      source: assets.length > 0 ? 'workbench-unlicensed-retry-filtered' : 'workbench-unlicensed-retry-empty',
+    };
+  }
+
   return { assets, count: assets.length, source: 'workbench' };
 }
 
@@ -125,4 +176,5 @@ function calculateCesFromAssets(assets) {
 module.exports = {
   fetchLicensedAssetsForBamTag,
   calculateCesFromAssets,
+  filterToLicensedAssets,
 };
